@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Chile: El Gran Viaje — Imprimir Cartas</title>
+<style>
+/* ===== SCREEN STYLES ===== */
+body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f0f0;margin:0;padding:0}
+.screen-controls{background:#1a1a2e;color:#eee;padding:16px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.4)}
+.screen-controls h1{font-size:1.1rem;color:#E8B84B;margin:0;flex:1}
+.ctrl-btn{background:#E8B84B;color:#1a1a2e;border:none;padding:8px 20px;border-radius:8px;cursor:pointer;font-weight:700;font-size:0.9rem}
+.ctrl-btn.secondary{background:transparent;color:#E8B84B;border:2px solid #E8B84B}
+.filter-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 24px;background:#fff;border-bottom:1px solid #ddd}
+.filter-btn{padding:6px 16px;border-radius:20px;border:2px solid #ddd;background:#fff;cursor:pointer;font-size:0.85rem;font-weight:600;transition:all .2s}
+.filter-btn.active{border-color:#1a1a2e;background:#1a1a2e;color:#fff}
+.card-count{margin-left:auto;font-size:0.85rem;color:#888}
+
+/* ===== PRINT PAGE LAYOUT ===== */
+.pages-wrapper{padding:16px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.page{background:#fff;width:210mm;min-height:297mm;box-shadow:0 2px 12px rgba(0,0,0,0.2);padding:8mm;display:grid;grid-template-columns:repeat(3,63mm);grid-template-rows:repeat(3,88mm);gap:3mm;box-sizing:border-box;justify-content:center;align-content:start}
+.page-label{font-size:0.75rem;color:#999;width:210mm;text-align:right;padding-right:4px}
+
+/* ===== CARD BASE ===== */
+.card{width:63mm;height:88mm;border-radius:3mm;box-sizing:border-box;padding:3mm;display:flex;flex-direction:column;position:relative;overflow:hidden;page-break-inside:avoid}
+.card::before{content:'';position:absolute;inset:0;border-radius:3mm;border:0.5mm solid rgba(255,255,255,0.3);pointer-events:none}
+
+/* CARD HEADER */
+.card-logo{font-size:5pt;font-weight:700;color:rgba(255,255,255,0.7);letter-spacing:0.5pt;margin-bottom:1mm;text-transform:uppercase}
+.card-zona-row{display:flex;align-items:center;gap:1mm;margin-bottom:1.5mm}
+.card-zona-icon{font-size:10pt}
+.card-zona-label{font-size:6pt;color:rgba(255,255,255,0.8);font-weight:600;text-transform:uppercase;letter-spacing:0.5pt}
+.card-categoria{font-size:5.5pt;color:rgba(255,255,255,0.6);text-transform:uppercase;letter-spacing:0.5pt;margin-bottom:1.5mm}
+.card-divider{height:0.3mm;background:rgba(255,255,255,0.25);margin-bottom:1.5mm}
+
+/* CARD BODY */
+.card-pregunta{font-size:7.5pt;font-weight:700;color:#fff;line-height:1.4;flex:1;margin-bottom:2mm}
+.card-respuesta-block{background:rgba(255,255,255,0.15);border-radius:1.5mm;padding:1.5mm;margin-bottom:1.5mm}
+.card-resp-label{font-size:5pt;color:rgba(255,255,255,0.7);margin-bottom:0.5mm;font-weight:600}
+.card-respuesta-text{font-size:7pt;color:#90EE90;font-weight:600;line-height:1.3}
+.card-explicacion-text{font-size:5.5pt;color:rgba(255,255,255,0.65);line-height:1.35;margin-top:1mm}
+
+/* CARD FOOTER */
+.card-footer{display:flex;justify-content:space-between;align-items:center;margin-top:auto}
+.card-id{font-size:5pt;color:rgba(255,255,255,0.4)}
+.card-tipo-icon{font-size:9pt}
+
+/* COLORS */
+.card-general{background:linear-gradient(135deg,#2C3E50,#34495E)}
+.card-general-norte{background:linear-gradient(135deg,#7B5A00,#A07810)}
+.card-general-centro{background:linear-gradient(135deg,#1B5E20,#2E7D32)}
+.card-general-sur{background:linear-gradient(135deg,#0D3B1E,#1B5E20)}
+.card-general-austral{background:linear-gradient(135deg,#0D1F6B,#1A3A8C)}
+.card-dificil{background:linear-gradient(135deg,#7B1717,#C0392B)}
+.card-evento{background:linear-gradient(135deg,#0D2B4A,#1A3A5C)}
+.card-personaje{background:linear-gradient(135deg,#7A5800,#D4A017)}
+
+/* CROP MARKS */
+.page .card{box-shadow:0 0 0 0.3mm #ccc}
+
+/* ===== PERSONAJE BACK ===== */
+.card-back{background:linear-gradient(135deg,#7A5800,#B8860B)}
+.card-back .char-name{font-size:10pt;font-weight:900;color:#fff;margin-bottom:1mm;line-height:1.2}
+.card-back .char-years{font-size:6pt;color:rgba(255,255,255,0.7);margin-bottom:2mm}
+.card-back .bio-text{font-size:5.5pt;color:rgba(255,255,255,0.85);line-height:1.4;flex:1;overflow:hidden}
+.card-back .skill-block{background:rgba(255,255,255,0.15);border-radius:1.5mm;padding:1.5mm;margin-top:1mm}
+.card-back .skill-label{font-size:5pt;color:#FFD700;font-weight:700;margin-bottom:0.5mm;text-transform:uppercase}
+.card-back .skill-text{font-size:5.5pt;color:#fff;line-height:1.3}
+.card-back .char-cita{font-size:5.5pt;color:rgba(255,255,255,0.7);font-style:italic;margin-top:1.5mm;border-top:0.3mm solid rgba(255,255,255,0.2);padding-top:1mm}
+
+/* EVENTO CARD */
+.card-evento-nombre{font-size:8pt;font-weight:700;color:#fff;margin-bottom:1.5mm;line-height:1.3}
+.card-evento-desc{font-size:6pt;color:rgba(255,255,255,0.8);font-style:italic;margin-bottom:1.5mm;line-height:1.35}
+.card-evento-efecto{background:rgba(255,255,255,0.12);border-radius:1.5mm;padding:1.5mm;margin-bottom:1.5mm}
+.card-evento-efecto-label{font-size:5pt;color:#87CEEB;font-weight:700;margin-bottom:0.5mm}
+.card-evento-efecto-text{font-size:6pt;color:#fff;line-height:1.35}
+.card-evento-dato{font-size:5.5pt;color:rgba(255,255,255,0.6);line-height:1.3;border-left:0.5mm solid rgba(255,255,255,0.3);padding-left:1.5mm}
+
+/* ===== PRINT ===== */
+@media print{
+  body{background:#fff;margin:0;padding:0}
+  .screen-controls,.filter-row,.page-label{display:none!important}
+  .pages-wrapper{padding:0;gap:0}
+  .page{box-shadow:none;margin:0;page-break-after:always}
+  .page:last-child{page-break-after:auto}
+}
+@page{size:A4 portrait;margin:0}
+</style>
+</head>
+<body>
+
+<div class="screen-controls">
+  <h1>🇨🇱 Chile: El Gran Viaje — Imprimir Cartas</h1>
+  <button class="ctrl-btn" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
+  <a href="index.html" class="ctrl-btn secondary" style="text-decoration:none">← Volver al Juego</a>
+</div>
+
+<div class="filter-row">
+  <span style="font-weight:600;font-size:0.85rem">Mostrar:</span>
+  <button class="filter-btn active" onclick="filterCards('all')">Todas (132)</button>
+  <button class="filter-btn" onclick="filterCards('general')">Generales (80)</button>
+  <button class="filter-btn" onclick="filterCards('dificil')">Difíciles (30)</button>
+  <button class="filter-btn" onclick="filterCards('evento')">Eventos (16)</button>
+  <button class="filter-btn" onclick="filterCards('personaje')">Personajes (6)</button>
+  <button class="filter-btn" onclick="filterCards('personaje-reverso')">Reversos Personaje</button>
+  <span class="card-count" id="card-count">132 cartas · 15 páginas A4</span>
+</div>
+
+<div class="pages-wrapper" id="pages-wrapper"></div>
+
+<script>
+const CHARS_DATA = [
+  {id:'P-01',nombre:'Javiera Carrera',anos:'1781–1862',emoji:'⚔️',zona:'Centro',cat:'Historia — Independencia',
+   pasiva_nombre:'Espíritu Patriota',pasiva:'En la zona Centro, cuando respondes correctamente una pregunta, avanzas 3 casillas en lugar de 2.',
+   activa_nombre:'Patria o Muerte (1× partida)',activa:'Descarta sin responder una carta Trampa. Avanzas 1 casilla de todas formas. Declara en voz alta antes de que el lector comience a leer.',
+   bio:'Javiera nació en Santiago en el seno de una familia criolla de la élite colonial. Era hermana de José Miguel, Juan José y Luis Carrera, líderes del proceso independentista chileno. Participó activamente en la causa patriota: organizó reuniones, transmitió información y fue el corazón político de la familia Carrera. Según la tradición histórica, en 1812 confeccionó la primera bandera nacional de Chile. Cuando los realistas reconquistaron Chile en 1814, debió exiliarse en Mendoza y Buenos Aires. Regresó a Chile ya anciana y falleció en 1862.',
+   cita:'Soy chilena y quiero a Chile como a mis entrañas.'},
+  {id:'P-02',nombre:'Gabriela Mistral',anos:'1889–1957',emoji:'📚',zona:'Norte Chico',cat:'Cultura / Historia',
+   pasiva_nombre:'La Maestra Escucha',pasiva:'Cuando cae en una Casilla Evento, puede leer la carta completa ANTES de decidir si usa algún PK o habilidad.',
+   activa_nombre:'La Maestra Rural (1× partida)',activa:'Declara la categoría que quieres (Historia / Geografía / Ciencias). El lector saca cartas hasta encontrar una de esa categoría (máximo 3 intentos). Declara ANTES de que se saque la carta.',
+   bio:'Nacida en Vicuña, Valle del Elqui, Lucila creció en la pobreza pero con una mente brillante. Comenzó a trabajar como maestra rural a los 15 años. Adoptó el seudónimo "Gabriela Mistral" y publicó "Desolación" en 1922. Fue cónsul de Chile en Europa y América Latina, defendiendo a refugiados de la Segunda Guerra Mundial. En 1945 recibió el Premio Nobel de Literatura: primera latinoamericana y primera mujer iberoamericana en recibirlo. Su imagen aparece en el billete de $5.000.',
+   cita:'La maestra es la que enseña; pero la que ama es la que forma.'},
+  {id:'P-03',nombre:'Elena Caffarena',anos:'1906–2003',emoji:'⚖️',zona:'Centro (Santiago)',cat:'Historia Social / Ciudadanía',
+   pasiva_nombre:'Escudo Constitucional',pasiva:'Los eventos negativos que afectan "al jugador con menos PK" no te afectan a ti.',
+   activa_nombre:'Derecho a Apelar (1× partida)',activa:'Cuando otro jugador falla una pregunta y pierde PK, puedes interrumpir y declarar que apelas. Respondes tú la misma pregunta. Si aciertas: el otro jugador NO pierde PK y tú ganas 2 PK.',
+   bio:'Elena nació en Iquique, hija de inmigrantes italianos. Estudió Derecho en la Universidad de Chile y fue una de las primeras mujeres abogadas del país. En 1935 fundó el MEMCH (Movimiento Pro-Emancipación de las Mujeres de Chile). Gracias a su trabajo, en 1949 el Congreso aprobó el voto femenino en Chile para las elecciones presidenciales. Durante la dictadura militar denunció las violaciones a los derechos humanos. Murió a los 97 años.',
+   cita:'El derecho no se pide, se conquista.'},
+  {id:'P-04',nombre:'Lautaro',anos:'~1534–1557',emoji:'🏹',zona:'Sur de Chile',cat:'Historia / Pueblos Originarios',
+   pasiva_nombre:'Resistencia Inquebrantable',pasiva:'En la zona Sur, cuando fallas una pregunta, NO retrocedes casillas (aunque sí pierdes PK si corresponde).',
+   activa_nombre:'Emboscada (1× partida)',activa:'Cuando otro jugador está a ≤4 casillas de ti, puedes interrumpir su turno. Desafías a una pregunta General. Si aciertas y el rival falla la misma pregunta: robas 2 PK al rival.',
+   bio:'Lautaro nació en una comunidad mapuche del sur de Chile. Fue capturado y llevado como yanacona al servicio de Pedro de Valdivia, donde aprendió las tácticas militares europeas: uso de caballos, armamento de acero, formaciones de batalla. Alrededor de 1552, escapó y regresó con su pueblo. Diseñó una estrategia de guerrilla: ataques rápidos, emboscadas, relevos de guerreros frescos para agotar al enemigo. En 1553, en Tucapel, venció y capturó a Valdivia. Murió en combate a los ~23 años.',
+   cita:'El que aprende la fuerza del enemigo, puede vencerle.'},
+  {id:'P-05',nombre:'Claudio Gay',anos:'1800–1873',emoji:'🌿',zona:'Centro / Sur',cat:'Ciencias Naturales / Geografía',
+   pasiva_nombre:'El Naturalista',pasiva:'En preguntas de Ciencias Naturales o Geografía, si fallas la respuesta, NO pierdes PK (aunque sí retrocedes casilla si corresponde).',
+   activa_nombre:'Expedición Científica (1× partida)',activa:'Avanza directamente a la primera casilla de la siguiente zona sin responder ninguna pregunta de transición. Úsala solo cuando estés en las últimas 3 casillas de cualquier zona.',
+   bio:'Claudio Gay nació en Draguignan, Francia. En 1828 llegó a Chile y lo recorrió de norte a sur durante 14 años: desde el desierto de Atacama hasta la Patagonia. Colectó miles de especímenes y documentó comunidades indígenas, geografía y costumbres. Su obra "Historia Física y Política de Chile" fue publicada en 30 volúmenes (1844–1871). Fundó el Jardín Botánico Nacional y fue el primer director del Museo Nacional de Historia Natural.',
+   cita:'Conocer la naturaleza de Chile es conocer a Chile mismo.'},
+  {id:'P-06',nombre:'Rodulfo A. Philippi',anos:'1808–1904',emoji:'🔬',zona:'Norte / Austral',cat:'Ciencias Naturales',
+   pasiva_nombre:'El Explorador del Desierto',pasiva:'En la zona Norte, por cada pregunta de Ciencias Naturales que respondas correctamente, recibes +1 PK adicional (total: 3 PK en lugar de 2).',
+   activa_nombre:'Descubrimiento Científico (1× partida)',activa:'Cuando caes en una Casilla Evento, puedes mirar la carta sin activarla. Decides: ¿la activas o la devuelves al mazo? Si la devuelves, el turno continúa normalmente.',
+   bio:'Rodulfo Amando Philippi nació en Charlottenburg, Alemania. Llegó a Chile en 1851. En 1853 exploró el desierto de Atacama a mula, documentando cada roca, planta e insecto. Fue director del Museo Nacional de Historia Natural por más de 40 años. A lo largo de su vida describió más de 3.000 especies nuevas. Nunca se jubiló: siguió publicando investigaciones científicas pasados los 90 años de edad.',
+   cita:'El desierto parece vacío para quien no sabe mirar.'}
+];
+
+const ZONA_ICONS = {norte:'🏜️',centro:'🏔️',sur:'🌲',austral:'🧊'};
+const ZONA_LABELS = {norte:'Norte',centro:'Centro',sur:'Sur',austral:'Austral'};
+
+const CARDS_ALL = [
+  // GENERALES NORTE
+  {id:'GN-01',tipo:'general',zona:'norte',cat:'Geografía',q:'¿Cuál es el desierto más árido del mundo no polar, ubicado en el norte de Chile?',r:'El desierto de Atacama.',e:'Se extiende por Arica, Tarapacá y Antofagasta. La NASA lo usa como análogo de Marte.'},
+  {id:'GN-02',tipo:'general',zona:'norte',cat:'Historia',q:'¿Qué mineral motivó la Guerra del Pacífico en el siglo XIX?',r:'El salitre (nitrato de sodio natural).',e:'Chile ganó e incorporó Antofagasta y Tarapacá (1879–1884).'},
+  {id:'GN-03',tipo:'general',zona:'norte',cat:'Ciencias',q:'¿Qué ave rosada vive en las lagunas del altiplano del norte de Chile?',r:'El flamenco chileno (Phoenicopterus chilensis).',e:'Su color rosado proviene de los pigmentos de las algas y crustáceos que consumen.'},
+  {id:'GN-04',tipo:'general',zona:'norte',cat:'Geografía',q:'¿Cómo se llama la región de alta altitud (sobre 3.000 m) con salares y volcanes en el norte?',r:'La Puna o el Altiplano.',e:'Incluye el Salar de Atacama, el Lago Chungará y más de 60 volcanes.'},
+  {id:'GN-05',tipo:'general',zona:'norte',cat:'Historia',q:'¿Qué pueblo originario habitó el oasis de San Pedro de Atacama?',r:'Los atacameños o Lican Antai.',e:'Desarrollaron rutas de caravanas que conectaban el Pacífico con la Amazonia.'},
+  {id:'GN-06',tipo:'general',zona:'norte',cat:'Geografía',q:'¿Cuál es la ciudad más septentrional de Chile?',r:'Arica, capital de la Región de Arica y Parinacota.',e:'Fue peruana hasta 1880, incorporada tras la Guerra del Pacífico.'},
+  {id:'GN-07',tipo:'general',zona:'norte',cat:'Historia',q:'¿Qué guerra enfrentó a Chile contra Perú y Bolivia entre 1879 y 1884?',r:'La Guerra del Pacífico.',e:'Bolivia quedó sin salida al mar, situación que sigue siendo conflicto diplomático hasta hoy.'},
+  {id:'GN-08',tipo:'general',zona:'norte',cat:'Ciencias',q:'¿Cómo se llaman los chorros de agua caliente y vapor del norte de Chile por actividad volcánica?',r:'Los géiseres. El campo del Tatio es el más famoso.',e:'El Tatio está a 4.500 m de altitud. Es el mayor campo de géiseres del hemisferio sur.'},
+  {id:'GN-09',tipo:'general',zona:'norte',cat:'Geografía',q:'¿Cuál es el salar más grande de Chile y qué mineral estratégico contiene?',r:'El Salar de Atacama. Contiene las mayores reservas de litio de Chile.',e:'Chile tiene el 22% de las reservas mundiales de litio.'},
+  {id:'GN-10',tipo:'general',zona:'norte',cat:'Historia',q:'¿Qué pueblo de la costa norte usaba balsas de cuero de lobo marino para pescar?',r:'Los changos.',e:'Eran nómadas costeros expertos en pesca y recolección marina.'},
+  {id:'GN-11',tipo:'general',zona:'norte',cat:'Ciencias',q:'¿Cómo se llama el camélido silvestre del altiplano cuya lana es una de las más finas del mundo?',r:'La vicuña (Vicugna vicugna).',e:'En el Imperio Inca, solo el Sapa Inca podía usar lana de vicuña.'},
+  {id:'GN-12',tipo:'general',zona:'norte',cat:'Geografía',q:'¿Qué zona de terreno plano árido se extiende entre la Cordillera de la Costa y los Andes en el norte?',r:'La Pampa del Tamarugal o Depresión Intermedia.',e:'En ella se instalaron las grandes oficinas salitreras del siglo XIX.'},
+  {id:'GN-13',tipo:'general',zona:'norte',cat:'Historia',q:'¿Qué naturalista germano-chileno exploró el desierto de Atacama en el siglo XIX?',r:'Rodulfo Amando Philippi (1808–1904).',e:'Describió más de 3.000 especies nuevas. Director del Museo Nacional por 40 años.'},
+  {id:'GN-14',tipo:'general',zona:'norte',cat:'Ciencias',q:'¿Por qué el norte de Chile es uno de los mejores lugares del mundo para instalar telescopios?',r:'Por cielos despejados >300 noches al año, altitud elevada, mínima humedad y escasa contaminación lumínica.',e:'El ALMA, el VLT y el futuro ELT están allí.'},
+  {id:'GN-15',tipo:'general',zona:'norte',cat:'Historia',q:'¿Qué pueblo originario del altiplano celebra su año nuevo el 21 de junio?',r:'Los aimaras. Su año nuevo se llama Machaq Mara.',e:'El 21 de junio (solsticio de invierno) marca el inicio del nuevo ciclo agrícola andino.'},
+  {id:'GN-16',tipo:'general',zona:'norte',cat:'Geografía',q:'¿Qué mineral metálico es actualmente el principal recurso exportado desde el norte de Chile?',r:'El cobre.',e:'Chile es el mayor productor y exportador de cobre del mundo, con más del 25% de la producción global.'},
+  {id:'GN-17',tipo:'general',zona:'norte',cat:'Ciencias',q:'¿Qué animal doméstico andino se usa como animal de carga y por su lana?',r:'La llama (Lama glama).',e:'Domesticada hace más de 4.000 años. Puede cargar hasta 30 kg.'},
+  {id:'GN-18',tipo:'general',zona:'norte',cat:'Historia',q:'¿Qué sistema colonial obligaba a los indígenas a trabajar en minas por turnos?',r:'La mita.',e:'Fue devastador para los pueblos indígenas. Miles murieron en las minas de Potosí.'},
+  {id:'GN-19',tipo:'general',zona:'norte',cat:'Ciencias',q:'¿Qué es el "desierto florido" y en qué condición climática ocurre?',r:'Florecimiento masivo de plantas en el Atacama, ocurre durante El Niño que trae lluvias inusuales.',e:'Las semillas pueden estar dormidas por décadas. El de 2017 fue uno de los más espectaculares.'},
+  {id:'GN-20',tipo:'general',zona:'norte',cat:'Geografía',q:'¿Cuántas regiones tiene Chile en total?',r:'16 regiones.',e:'La más reciente es la Región de Ñuble (XVI), creada en 2018.'},
+  // GENERALES CENTRO
+  {id:'GC-01',tipo:'general',zona:'centro',cat:'Historia',q:'¿En qué año fue fundada Santiago de Chile y quién la fundó?',r:'En 1541 por Pedro de Valdivia.',e:'Valdivia fundó Santiago el 12 de febrero de 1541 a orillas del río Mapocho.'},
+  {id:'GC-02',tipo:'general',zona:'centro',cat:'Ciencias',q:'¿Qué tipo de clima predomina en la zona central de Chile?',r:'Clima mediterráneo o templado mediterráneo.',e:'Solo 5 regiones del mundo tienen este clima. Favorece cultivos de vid, olivo y cereales.'},
+  {id:'GC-03',tipo:'general',zona:'centro',cat:'Historia',q:'¿Qué fue la Primera Junta Nacional de Gobierno de Chile y en qué año se formó?',r:'Fue el primer gobierno autónomo de Chile, formado el 18 de septiembre de 1810.',e:'Por eso el 18 de septiembre se celebra como el Día Nacional de Chile.'},
+  {id:'GC-04',tipo:'general',zona:'centro',cat:'Ciencias',q:'¿Por qué Chile es uno de los países más sísmicos del mundo?',r:'Porque está en una zona de subducción: la placa de Nazca se hunde bajo la placa Sudamericana.',e:'El terremoto de Valdivia de 1960 (9,5 Mw) es el más poderoso registrado en la historia.'},
+  {id:'GC-05',tipo:'general',zona:'centro',cat:'Historia',q:'¿Quién fue Javiera Carrera y cuál fue su rol en la Independencia de Chile?',r:'Fue una heroína patriota, hermana de los líderes Carrera. Según la tradición confeccionó la primera bandera chilena en 1812.',e:'Es símbolo del rol activo y a menudo invisibilizado de las mujeres en la historia nacional.'},
+  {id:'GC-06',tipo:'general',zona:'centro',cat:'Historia',q:'¿Quién fue Lautaro y cómo logró derrotar a Pedro de Valdivia en 1553?',r:'Fue un toqui mapuche que diseñó una estrategia de guerrilla que derrotó y capturó a Valdivia en la Batalla de Tucapel.',e:'Había sido yanacona de Valdivia. Murió en combate en 1557 a los ~23 años.'},
+  {id:'GC-07',tipo:'general',zona:'centro',cat:'Geografía',q:'¿Cómo se llama el sistema montañoso que recorre Chile de norte a sur por el lado oriental?',r:'La Cordillera de los Andes.',e:'Es la cadena montañosa más larga del mundo (~7.000 km).'},
+  {id:'GC-08',tipo:'general',zona:'centro',cat:'Ciencias',q:'¿Qué fenómeno climático afecta a Santiago en invierno, atrapando la contaminación cerca del suelo?',r:'La inversión térmica.',e:'El aire frío queda atrapado bajo el caliente. La cuenca de Santiago, rodeada de montañas, refuerza el efecto.'},
+  {id:'GC-09',tipo:'general',zona:'centro',cat:'Historia',q:'¿Cuál es la batalla en la que O\'Higgins y San Martín derrotaron definitivamente a los realistas en 1818?',r:'La Batalla de Maipú, el 5 de abril de 1818.',e:'La independencia de Chile fue proclamada el 12 de febrero de 1818, días antes.'},
+  {id:'GC-10',tipo:'general',zona:'centro',cat:'Ciencias',q:'Nombra dos árboles del bosque esclerófilo chileno de la zona central.',r:'Se aceptan: quillay, litre, boldo, espino, peumo, maitén, molle, palma chilena, canelo.',e:'El boldo es conocido mundialmente por sus propiedades digestivas.'},
+  {id:'GC-11',tipo:'general',zona:'centro',cat:'Geografía',q:'¿Cuál es la principal fuente de agua de la ciudad de Santiago?',r:'El río Maipo y sus embalses, alimentados por los deshielos andinos.',e:'El Maipo abastece a más de 7 millones de personas.'},
+  {id:'GC-12',tipo:'general',zona:'centro',cat:'Historia',q:'¿Qué fue el "Desastre de Rancagua" de 1814?',r:'Fue la recuperación del control español sobre Chile. Los patriotas fueron derrotados y muchos se exiliaron en Argentina.',e:'Desde Mendoza, O\'Higgins y San Martín organizaron el Ejército de los Andes.'},
+  {id:'GC-13',tipo:'general',zona:'centro',cat:'Ciencias',q:'¿Qué proceso geológico formó la Cordillera de los Andes?',r:'La subducción de la Placa de Nazca bajo la Placa Sudamericana.',e:'La placa de Nazca se hunde a unos 7 cm por año.'},
+  {id:'GC-14',tipo:'general',zona:'centro',cat:'Historia',q:'¿Quién fue Gabriela Mistral y por qué su imagen aparece en el billete de $5.000?',r:'Fue una maestra, poeta y diplomática chilena (1889–1957), primera latinoamericana en ganar el Nobel de Literatura (1945).',e:'Nació en Vicuña y trabajó como maestra rural antes de ser reconocida internacionalmente.'},
+  {id:'GC-15',tipo:'general',zona:'centro',cat:'Geografía',q:'¿Qué ciudad fue declarada Patrimonio Cultural de la Humanidad por la UNESCO?',r:'Valparaíso.',e:'Fue el principal puerto del Pacífico Sur en el siglo XIX. Patrimonio UNESCO desde 2003.'},
+  {id:'GC-16',tipo:'general',zona:'centro',cat:'Ciencias',q:'¿Por qué Chile es uno de los principales productores de vino del mundo?',r:'Por su clima mediterráneo, suelos bien drenados y la barrera andina que lo protege de plagas.',e:'Chile nunca tuvo filoxera. Es el 5° exportador mundial de vino.'},
+  {id:'GC-17',tipo:'general',zona:'centro',cat:'Historia',q:'¿Quién fue Elena Caffarena y qué logró para las mujeres chilenas?',r:'Abogada y feminista (1906–2003) que lideró la lucha por el voto femenino. En 1949 las mujeres obtuvieron ese derecho.',e:'Fundó el MEMCH en 1935.'},
+  {id:'GC-18',tipo:'general',zona:'centro',cat:'Geografía',q:'¿Qué río marcó durante siglos el límite sur del dominio español en Chile?',r:'El río Biobío.',e:'El Parlamento de Quilín (1641) formalizó el Biobío como frontera con el territorio mapuche autónomo.'},
+  {id:'GC-19',tipo:'general',zona:'centro',cat:'Ciencias',q:'¿Cómo se llaman los matorrales nativos de la zona central de Chile?',r:'Los matorrales y pastizales del secano. También se acepta: matorral chileno o espinal.',e:'La introducción de ganado europeo en el siglo XVI transformó los ecosistemas del centro.'},
+  {id:'GC-20',tipo:'general',zona:'centro',cat:'Historia',q:'¿Qué fue la hacienda colonial en Chile y qué sistema social generó?',r:'La hacienda era una gran propiedad rural con inquilinos en dependencia. Concentró la riqueza en una élite terrateniente.',e:'La Reforma Agraria (1962–1973) intentó redistribuir esas tierras.'},
+  // GENERALES SUR
+  {id:'GS-01',tipo:'general',zona:'sur',cat:'Historia',q:'¿Qué pueblo originario habitó y sigue habitando el sur de Chile?',r:'El pueblo mapuche.',e:'Mapuche significa "gente de la tierra". Su resistencia duró casi 300 años en la "Guerra de Arauco".'},
+  {id:'GS-02',tipo:'general',zona:'sur',cat:'Geografía',q:'¿Qué tipo de bosque nativo con alerces de miles de años es característico del sur de Chile?',r:'El bosque valdiviano (bosque templado lluvioso valdiviano).',e:'El alerce puede vivir más de 3.600 años. Es único en el mundo.'},
+  {id:'GS-03',tipo:'general',zona:'sur',cat:'Ciencias',q:'¿Cómo se llama la corriente oceánica fría que recorre la costa de Chile?',r:'La Corriente de Humboldt (o corriente de Chile-Perú).',e:'Chile es el 5° productor mundial de pesca.'},
+  {id:'GS-04',tipo:'general',zona:'sur',cat:'Historia',q:'¿Qué colonos europeos llegaron al sur de Chile en el siglo XIX?',r:'Colonos alemanes (también suizos y austriacos).',e:'Entre 1845 y 1875 el Estado promovió la colonización del sur.'},
+  {id:'GS-05',tipo:'general',zona:'sur',cat:'Ciencias',q:'¿Qué es el huemul y por qué figura en el escudo nacional de Chile?',r:'Es un ciervo nativo del sur (Hippocamelus bisulcus), hoy en peligro de extinción.',e:'Quedan menos de 1.500 ejemplares en toda su área de distribución.'},
+  {id:'GS-06',tipo:'general',zona:'sur',cat:'Historia',q:'¿Cómo se llama el largo conflicto entre el pueblo mapuche y los conquistadores españoles?',r:'La Guerra de Arauco.',e:'Duró más de 200 años. Los españoles nunca lograron conquistar el territorio al sur del Biobío.'},
+  {id:'GS-07',tipo:'general',zona:'sur',cat:'Geografía',q:'¿Qué río marcó durante siglos la frontera entre el dominio español y el territorio mapuche autónomo?',r:'El río Biobío.',e:'El Parlamento de Quilín (1641) formalizó esta frontera.'},
+  {id:'GS-08',tipo:'general',zona:'sur',cat:'Ciencias',q:'¿Por qué el sur de Chile recibe mucho más lluvia que el norte y el centro del país?',r:'Porque los vientos del oeste traen nubes húmedas del Pacífico sur, y la cordillera las fuerza a subir y precipitar.',e:'Valdivia recibe más de 2.500 mm anuales. Santiago solo 300 mm.'},
+  {id:'GS-09',tipo:'general',zona:'sur',cat:'Historia',q:'¿Qué ciudad del sur fue destruida por el terremoto más grande de la historia en 1960?',r:'Valdivia.',e:'El terremoto del 22 de mayo de 1960 (9,5 Mw) generó un tsunami que cruzó el Pacífico.'},
+  {id:'GS-10',tipo:'general',zona:'sur',cat:'Ciencias',q:'¿Por qué Chile es el segundo mayor productor mundial de salmón?',r:'Por sus aguas frías, limpias y fiordos protegidos en Los Lagos, Aysén y Magallanes.',e:'La industria salmonera se instaló en los años 1980 en Chiloé y el sur.'},
+  {id:'GS-11',tipo:'general',zona:'sur',cat:'Geografía',q:'¿Cuál es la isla más grande de Chile y qué la hace culturalmente única?',r:'La Isla Grande de Chiloé. Única por sus iglesias de madera Patrimonio UNESCO, palafitos y rica mitología.',e:'Chiloé tiene más de 150 iglesias de madera construidas por jesuitas y franciscanos.'},
+  {id:'GS-12',tipo:'general',zona:'sur',cat:'Historia',q:'¿Cuándo se incorporó Chiloé a Chile, siendo el último bastión español en Sudamérica?',r:'En 1826. Su aislamiento geográfico permitió a las fuerzas realistas resistir casi 10 años después.',e:'La incorporación se logró tras la Capitulación de Tantauco.'},
+  {id:'GS-13',tipo:'general',zona:'sur',cat:'Ciencias',q:'¿Cuál es el mamífero marino más grande del mundo y se avista frente a las costas del sur?',r:'La ballena azul (Balaenoptera musculus).',e:'Chile fue declarado Santuario de Ballenas en 2008.'},
+  {id:'GS-14',tipo:'general',zona:'sur',cat:'Historia',q:'¿Qué fue la "Pacificación de la Araucanía" (1861–1883)?',r:'Fue la ocupación militar de los territorios mapuche por el Estado chileno. Significó el despojo de sus tierras ancestrales.',e:'Los mapuche fueron confinados en "reducciones". Es el origen del conflicto territorial actual.'},
+  {id:'GS-15',tipo:'general',zona:'sur',cat:'Geografía',q:'¿Qué volcán activo del sur tiene una laguna de lava permanente en su cráter?',r:'El volcán Villarrica (2.847 m), en la Región de La Araucanía.',e:'Es uno de los volcanes más activos de Sudamérica. Hizo erupción en 2015.'},
+  {id:'GS-16',tipo:'general',zona:'sur',cat:'Ciencias',q:'¿Qué árbol nativo del sur puede vivir más de 1.000 años y es sagrado para el pueblo pehuenche?',r:'La araucaria (Araucaria araucana). Sus piñones eran alimento fundamental para los pehuenches.',e:'La araucaria es Monumento Natural en Chile desde 1990. Su tala está prohibida.'},
+  {id:'GS-17',tipo:'general',zona:'sur',cat:'Historia',q:'¿Qué tipo de acuerdo diplomático era el "parlamento mapuche"?',r:'Era una reunión de paz y negociación entre autoridades españolas y jefes mapuche.',e:'El Parlamento de Quilín (1641) reconoció la autonomía mapuche al sur del Biobío.'},
+  {id:'GS-18',tipo:'general',zona:'sur',cat:'Geografía',q:'¿Cuánta lluvia cae en Valdivia al año, comparado con Santiago?',r:'Valdivia: 2.400–2.700 mm anuales. Santiago: 280–320 mm. Es casi 10 veces más lluvia.',e:'Esta diferencia transforma completamente el paisaje y los cultivos de cada zona.'},
+  {id:'GS-19',tipo:'general',zona:'sur',cat:'Ciencias',q:'¿Dónde vive el lobo marino común en Chile y de qué se alimenta?',r:'Vive en todo el borde costero chileno. Se alimenta de peces, pulpos y mariscos.',e:'Forman colonias en roqueríos y playas. Son depredadores clave del ecosistema marino.'},
+  {id:'GS-20',tipo:'general',zona:'sur',cat:'Historia',q:'¿Qué ciudad del sur fue fundada por Pedro de Valdivia y es la segunda más importante de Chile?',r:'Concepción.',e:'Fundada en 1550. En su plaza se dio el "Grito de Independencia" en 1818.'},
+  // GENERALES AUSTRAL
+  {id:'GA-01',tipo:'general',zona:'austral',cat:'Geografía',q:'¿Cómo se llama el estrecho que separa el continente sudamericano de Tierra del Fuego?',r:'El Estrecho de Magallanes.',e:'Descubierto en 1520 por Fernando de Magallanes durante el primer viaje de circunnavegación del mundo.'},
+  {id:'GA-02',tipo:'general',zona:'austral',cat:'Historia',q:'¿Cuándo y cómo fue fundada Punta Arenas?',r:'En 1848–1849 como colonia penal chilena. Fue clave como punto de paso de barcos entre el Atlántico y el Pacífico.',e:'Luego prosperó con la ganadería ovina y la industria del carbón.'},
+  {id:'GA-03',tipo:'general',zona:'austral',cat:'Ciencias',q:'¿Qué es el "Campo de Hielo Patagónico" y por qué es importante?',r:'Es la mayor reserva de agua dulce del hemisferio sur fuera de la Antártica. El cambio climático está derritiendo sus glaciares.',e:'Su pérdida afecta ecosistemas, ríos y el nivel del mar.'},
+  {id:'GA-04',tipo:'general',zona:'austral',cat:'Geografía',q:'¿Cuál es la región más grande de Chile por superficie?',r:'La Región de Magallanes y Antártica Chilena (Región XII).',e:'Ocupa casi 1,4 millones de km². Incluye el Parque Torres del Paine.'},
+  {id:'GA-05',tipo:'general',zona:'austral',cat:'Historia',q:'¿Cuál es el nombre de la base científica chilena más antigua en la Antártica?',r:'Base Arturo Prat, fundada en 1948 en la Isla Greenwich.',e:'Chile fue uno de los primeros países en reclamar soberanía antártica (1940).'},
+  {id:'GA-06',tipo:'general',zona:'austral',cat:'Historia',q:'¿Quién fue Fernando de Magallanes y qué realizó en 1520?',r:'Explorador portugués al servicio de España que descubrió el estrecho que lleva su nombre durante el primer viaje de circunnavegación del mundo.',e:'Zarpó en 1519 con 5 barcos. Murió en Filipinas en 1521. Elcano completó el viaje.'},
+  {id:'GA-07',tipo:'general',zona:'austral',cat:'Geografía',q:'¿Cómo se llama el territorio insular al sur del Estrecho de Magallanes?',r:'Tierra del Fuego.',e:'Fue llamada así por los navegantes que vieron las fogatas de los pueblos kawésqar.'},
+  {id:'GA-08',tipo:'general',zona:'austral',cat:'Ciencias',q:'¿Qué es el Cóndor de los Andes y por qué figura en el escudo de Chile?',r:'Es el ave voladora más grande del mundo por envergadura (hasta 3,2 m). Simboliza la fuerza y la visión en el escudo.',e:'Está en peligro de extinción. Hay programas de conservación en Chile.'},
+  {id:'GA-09',tipo:'general',zona:'austral',cat:'Historia',q:'¿Qué pueblo originario habitó los canales y fiordos de la Patagonia occidental viviendo en canoas?',r:'Los kawésqar (también llamados alacalufes o canoeros del Pacífico).',e:'Hoy quedan pocas personas de origen kawésqar, principalmente en Puerto Edén.'},
+  {id:'GA-10',tipo:'general',zona:'austral',cat:'Geografía',q:'¿Qué nombre recibe el territorio que Chile reclama en la Antártica?',r:'Territorio Chileno Antártico, entre los meridianos 53° y 90° Oeste.',e:'El Tratado Antártico (1959) "congela" los reclamos sin resolverlos.'},
+  {id:'GA-11',tipo:'general',zona:'austral',cat:'Ciencias',q:'¿Qué especie de pingüino es la más abundante de la Patagonia chilena?',r:'El pingüino de Magallanes (Spheniscus magellanicus).',e:'Migra anualmente entre la Patagonia y aguas más cálidas del norte.'},
+  {id:'GA-12',tipo:'general',zona:'austral',cat:'Historia',q:'¿Qué pueblo vivió en Tierra del Fuego y fue casi exterminado por la colonización ganadera en el siglo XIX?',r:'Los selknam (también llamados onas).',e:'Con la llegada de ganaderos fueron cazados como "alimañas". En pocas décadas pasaron de miles a prácticamente extinguirse.'},
+  {id:'GA-13',tipo:'general',zona:'austral',cat:'Geografía',q:'¿Cuál es el parque nacional más famoso de la Patagonia chilena?',r:'Parque Nacional Torres del Paine (Región de Magallanes).',e:'Sus torres son tres agujas de granito de más de 2.000 metros. Destino de trekking mundial.'},
+  {id:'GA-14',tipo:'general',zona:'austral',cat:'Ciencias',q:'¿Por qué los glaciares patagónicos están retrocediendo y qué consecuencias tiene?',r:'Por el aumento de temperatura global. Consecuencias: menor agua dulce, aumento del nivel del mar.',e:'Los glaciares pierden entre 2 y 10 metros de hielo por año.'},
+  {id:'GA-15',tipo:'general',zona:'austral',cat:'Historia',q:'¿En qué año Chile presentó su reclamación de soberanía sobre el Territorio Antártico?',r:'En 1940, mediante el Decreto Supremo N° 1.747, bajo el presidente Pedro Aguirre Cerda.',e:'Fundó la Base Arturo Prat en 1948.'},
+  {id:'GA-16',tipo:'general',zona:'austral',cat:'Ciencias',q:'¿Qué es el guanaco y dónde se puede ver en Chile?',r:'Es el camélido silvestre más grande de Sudamérica. Vive desde el norte hasta la Patagonia.',e:'En Torres del Paine hay manadas de cientos de guanacos que conviven con pumas.'},
+  {id:'GA-17',tipo:'general',zona:'austral',cat:'Historia',q:'¿Cuánto mide Chile de norte a sur y por qué eso lo hace único?',r:'Aproximadamente 4.270 km. Es el país más largo y angosto del mundo en proporción.',e:'El ancho promedio es de solo 177 km.'},
+  {id:'GA-18',tipo:'general',zona:'austral',cat:'Ciencias',q:'¿Qué capa de la atmósfera fue dañada por los gases CFC sobre la Antártica?',r:'La capa de ozono. El Protocolo de Montreal (1987) prohibió los CFC a nivel global.',e:'Gracias al Protocolo, la capa de ozono está lentamente recuperándose.'},
+  {id:'GA-19',tipo:'general',zona:'austral',cat:'Historia',q:'¿Qué exploradores científicos navegaron los canales australes de Chile en el siglo XIX?',r:'Charles Darwin (HMS Beagle, 1832–1834) y la expedición de Robert FitzRoy / Philip Parker King.',e:'Sus observaciones influyeron directamente en la teoría de la evolución.'},
+  {id:'GA-20',tipo:'general',zona:'austral',cat:'Ciencias',q:'¿Qué son las "turberas" de la Patagonia y por qué son importantes para el clima global?',r:'Son humedales donde se acumula materia orgánica sin descomponerse. Son enormes reservorios de carbono.',e:'Chile tiene el 4% de las turberas del mundo.'},
+  // DIFÍCILES NORTE
+  {id:'DN-01',tipo:'dificil',zona:'norte',cat:'Ciencias / Geografía',q:'¿Qué es el "desierto florido" y por qué no ocurre todos los años? Explica la causa climática.',r:'Es el florecimiento masivo de plantas en el Atacama provocado por El Niño, que trae lluvias inusuales. No ocurre todos los años porque El Niño es cíclico e irregular (cada 7–10 años).',e:'Las semillas pueden estar dormidas por décadas.'},
+  {id:'DN-02',tipo:'dificil',zona:'norte',cat:'Historia',q:'¿Cuáles fueron las causas y consecuencias de la Guerra del Pacífico para los tres países?',r:'Causas: disputa por salitre, incumplimiento de tratados. Consecuencias: Chile obtuvo Tarapacá y Antofagasta; Bolivia quedó sin mar; Perú perdió Tarapacá y Tacna (recuperada en 1929).',e:'Bolivia lleva más de 140 años reclamando salida al mar.'},
+  {id:'DN-03',tipo:'dificil',zona:'norte',cat:'Ciencias',q:'¿Por qué el norte de Chile concentra el 70% de la infraestructura astronómica mundial? Nombra un observatorio.',r:'Por cielos despejados >300 noches/año, altitud elevada, mínima humedad y escasa contaminación. Ejemplos: ALMA, VLT, Observatorio La Silla, futuro ELT.',e:'El ELT será el telescopio óptico más grande del planeta.'},
+  {id:'DN-04',tipo:'dificil',zona:'norte',cat:'Historia',q:'¿Qué fue la "nacionalización del cobre" en Chile y quién la impulsó?',r:'En 1971, el presidente Salvador Allende impulsó la nacionalización del cobre, poniendo bajo control estatal las minas de empresas estadounidenses. Fue aprobada por unanimidad en el Congreso.',e:'La empresa Codelco sigue siendo la mayor productora de cobre del mundo.'},
+  {id:'DN-05',tipo:'dificil',zona:'norte',cat:'Ciencias',q:'¿Por qué el litio del Salar de Atacama es estratégico para el mundo en el siglo XXI?',r:'Es esencial para baterías de autos eléctricos, celulares y computadoras. Chile tiene el 22% de las reservas mundiales con la mayor concentración y menor costo de extracción.',e:'El "triángulo del litio" (Chile, Bolivia, Argentina) tiene el 60% de las reservas mundiales.'},
+  {id:'DN-06',tipo:'dificil',zona:'norte',cat:'Historia',q:'Compara la sociedad aimara del altiplano con la atacameña del desierto.',r:'Comunes: agrícolas, camélidos, ayllu, incorporadas al Imperio Inca. Diferencias: aimaras en altiplano húmedo; atacameños en desierto con oasis. Lenguas distintas (aimara vs kunza).',e:'Ambos comparten la cosmovisión andina: reciprocidad (ayni) y la Pachamama.'},
+  {id:'DN-07',tipo:'dificil',zona:'norte',cat:'Geografía',q:'¿Qué es el "Cinturón de Fuego del Pacífico" y cómo ubica a Chile dentro de él?',r:'Es la zona de alta actividad sísmica y volcánica que rodea el Pacífico. Chile está en su borde oriental, donde la placa de Nazca se hunde bajo la placa Sudamericana.',e:'Concentra el 90% de los terremotos del mundo y más del 75% de sus volcanes activos.'},
+  {id:'DN-08',tipo:'dificil',zona:'norte',cat:'Historia',q:'¿Qué fue la Masacre de la Escuela Santa María de Iquique (1907)?',r:'Fue la masacre de miles de obreros salitreros y sus familias por el ejército chileno el 21 de diciembre de 1907. Habían llegado a Iquique exigiendo mejores condiciones de vida.',e:'Los obreros vivían en el sistema de fichas. La masacre fortaleció el movimiento obrero chileno.'},
+  // DIFÍCILES CENTRO
+  {id:'DC-01',tipo:'dificil',zona:'centro',cat:'Historia',q:'¿Qué fue la encomienda colonial en Chile y cómo afectó a los pueblos indígenas?',r:'Era el sistema en que la Corona española entregaba indígenas a un encomendero a cambio de "protección y evangelización". Causó una catástrofe demográfica.',e:'Redujo la población indígena del Chile central de cientos de miles a decenas de miles en menos de un siglo.'},
+  {id:'DC-02',tipo:'dificil',zona:'centro',cat:'Historia',q:'¿Qué fue la "Reconquista Española" en Chile (1814–1817) y cómo terminó?',r:'Fue la recuperación del control español tras la Patria Vieja. Terminó con la Batalla de Chacabuco (1817), donde O\'Higgins y San Martín vencieron.',e:'San Martín entrenó el Ejército de los Andes en Argentina y cruzaron la cordillera en una hazaña extraordinaria.'},
+  {id:'DC-03',tipo:'dificil',zona:'centro',cat:'Historia',q:'¿Por qué la Ilustración fue fundamental para las independencias americanas? Nombra dos ideas.',r:'La Ilustración propuso que el poder debía basarse en la razón y la soberanía popular. Ideas: separación de poderes, igualdad ante la ley, libertad individual.',e:'La Revolución Francesa (1789) y la independencia de EE.UU. (1776) demostraron que esas ideas podían aplicarse.'},
+  {id:'DC-04',tipo:'dificil',zona:'centro',cat:'Ciencias',q:'¿Qué es una zona de subducción y cómo explica la existencia de volcanes y terremotos en Chile?',r:'Es donde una placa oceánica se hunde bajo una continental. La presión y el calor derriten roca (magma) que puede erupcionar. La tensión acumulada genera terremotos.',e:'La placa de Nazca se hunde a ~7 cm/año. Chile tiene más de 90 volcanes activos.'},
+  {id:'DC-05',tipo:'dificil',zona:'centro',cat:'Historia',q:'¿Qué fue el proceso de construcción del Estado chileno en el siglo XIX y qué rol jugó Diego Portales?',r:'Portales impulsó la Constitución de 1833: Estado centralizado, presidencialismo fuerte. Esa constitución duró hasta 1925.',e:'Portales nunca fue presidente pero fue el hombre más poderoso de Chile en su época.'},
+  {id:'DC-06',tipo:'dificil',zona:'centro',cat:'Historia',q:'¿Qué fue la Reforma Agraria en Chile, en qué décadas se realizó y qué la motivó?',r:'Redistribución de tierras (1962–1973). El 2% de propietarios controlaba el 80% de la tierra. Se profundizó con Frei Montalva y Allende. El golpe de 1973 la interrumpió.',e:'La Reforma expropiaba latifundios y los distribuía en cooperativas campesinas.'},
+  {id:'DC-07',tipo:'dificil',zona:'centro',cat:'Historia',q:'¿Qué fue el movimiento obrero chileno de principios del siglo XX y cómo se relaciona con el salitre?',r:'La explotación salitrera generó una gran clase obrera con condiciones durísimas. Surgieron los primeros sindicatos, huelgas y la Masacre de Santa María (1907).',e:'Luis Emilio Recabarren fundó el Partido Obrero Socialista (POS) en 1912.'},
+  {id:'DC-08',tipo:'dificil',zona:'centro',cat:'Ciencias',q:'¿Qué diferencia hay entre la biodiversidad del bosque esclerófilo chileno y la de un bosque tropical?',r:'El bosque esclerófilo tiene menos especies porque el clima mediterráneo tiene una estación seca severa. Los trópicos tienen lluvias todo el año y mayor diversidad de nichos.',e:'Más del 30% de las plantas del Chile central son endémicas (no existen en otro lugar del mundo).'},
+  // DIFÍCILES SUR
+  {id:'DS-01',tipo:'dificil',zona:'sur',cat:'Historia',q:'¿Qué fue la "Pacificación de la Araucanía" y por qué muchos historiadores cuestionan ese término?',r:'Fue la ocupación militar del territorio mapuche (1861–1883). El término es cuestionado porque minimiza la violencia. Los mapuche lo llaman "Ocupación" o "Usurpación".',e:'Es la causa histórica del conflicto territorial actual en La Araucanía.'},
+  {id:'DS-02',tipo:'dificil',zona:'sur',cat:'Ciencias',q:'Explica qué es la Corriente de Humboldt y cómo hace productivo el mar pero vulnerable a El Niño.',r:'Trae aguas frías ricas en nutrientes desde la Antártica. Durante El Niño, aguas cálidas suprimen la surgencia, reducen nutrientes y colapsan la cadena alimentaria marina.',e:'El Niño de 1997-98 redujo la captura de anchoveta y jurel más de un 70%.'},
+  {id:'DS-03',tipo:'dificil',zona:'sur',cat:'Ciencias',q:'¿Qué amenazas enfrenta el bosque valdiviano y por qué es vulnerable al cambio climático?',r:'Amenazas: incendios, plantaciones de pino y eucalipto, avance de la "zona seca". Vulnerable porque está adaptado a alta humedad.',e:'Los incendios en La Araucanía han aumentado. La fragmentación reduce su capacidad de recuperación.'},
+  {id:'DS-04',tipo:'dificil',zona:'sur',cat:'Historia',q:'Explica el conflicto territorial mapuche actual en La Araucanía.',r:'Las comunidades reclaman tierras tomadas en la "Pacificación". El Estado responde con compra de tierras insuficiente. El conflicto incluye tomas de fundos, incendios y debate político.',e:'Es uno de los conflictos sociales más profundos de Chile.'},
+  {id:'DS-05',tipo:'dificil',zona:'sur',cat:'Ciencias',q:'¿Cuáles son las principales amenazas al huemul y qué hace Chile para protegerlo?',r:'Amenazas: pérdida de hábitat, caza histórica, enfermedades del ganado. Protección: legislación, parques nacionales, monitoreo y reproducción en cautiverio.',e:'Quedan menos de 1.500 ejemplares. Torres del Paine y Bernardo O\'Higgins son reservas clave.'},
+  {id:'DS-06',tipo:'dificil',zona:'sur',cat:'Historia',q:'¿Qué fue el "parlamento mapuche" y qué diferencias culturales refleja respecto a la visión española de la guerra?',r:'Era una asamblea de negociación basada en oralidad y consenso. Los españoles preferían la rendición incondicional; los mapuche entendían la paz como un acuerdo entre iguales.',e:'El de Quilín (1641) reconoció la autonomía mapuche.'},
+  {id:'DS-07',tipo:'dificil',zona:'sur',cat:'Ciencias',q:'¿Por qué Chiloé es un "hotspot" de biodiversidad marina?',r:'Está en la confluencia de la Corriente de Humboldt y los canales patagónicos. El Parque Marino Francisco Coloane protege ballenas jorobadas, pingüinos, lobos marinos y delfines australes.',e:'El Canal de Chacao es uno de los ecosistemas marinos más productivos del Pacífico sur.'},
+  // DIFÍCILES AUSTRAL
+  {id:'DA-01',tipo:'dificil',zona:'austral',cat:'Historia',q:'¿Qué es el Tratado Antártico (1959) y qué importancia tiene para Chile y el mundo?',r:'Establece la Antártica como zona de paz, ciencia y cooperación. Prohíbe militarización y pruebas nucleares. "Congela" los reclamos territoriales. Chile fue uno de los 12 firmantes originales.',e:'Es considerado uno de los tratados internacionales más exitosos de la historia.'},
+  {id:'DA-02',tipo:'dificil',zona:'austral',cat:'Ciencias',q:'Explica el concepto de cambio climático y nombra dos efectos concretos sobre Chile.',r:'Calentamiento de la Tierra por quema de combustibles fósiles. Efectos en Chile: retroceso de glaciares patagónicos, megasequía en la zona central (la más prolongada en 1.000 años).',e:'La megasequía afecta desde Coquimbo hasta el Biobío desde 2010.'},
+  {id:'DA-03',tipo:'dificil',zona:'austral',cat:'Ciencias',q:'¿Qué es el krill antártico y por qué se le llama "especie clave" del ecosistema antártico?',r:'Es un crustáceo (Euphausia superba) que es el alimento principal de pingüinos, ballenas, focas y aves marinas. Sin él colapsaría toda la cadena alimentaria antártica.',e:'Es también uno de los mayores captores de CO₂ del planeta.'},
+  {id:'DA-04',tipo:'dificil',zona:'austral',cat:'Geografía',q:'¿Qué diferencia hay entre el Polo Sur geográfico y el Polo Sur magnético?',r:'El polo geográfico (90°S) es fijo (eje de rotación). El polo magnético es donde apuntan las brújulas y se desplaza ~10–15 km/año.',e:'Los navegantes deben corregir la "declinación magnética" para orientarse con precisión.'},
+  {id:'DA-05',tipo:'dificil',zona:'austral',cat:'Ciencias',q:'¿Cómo afecta el Paso Drake al clima global?',r:'Permite la Corriente Circumpolar Antártica, la más poderosa del mundo. Aísla térmicamente la Antártica y distribuye calor y nutrientes por todos los océanos.',e:'El Paso Drake se abrió hace ~30 millones de años cuando Sudamérica y la Antártica se separaron.'},
+  {id:'DA-06',tipo:'dificil',zona:'austral',cat:'Historia',q:'¿Por qué los kawésqar y los selknam son estudiados en relación con los límites de la adaptación humana al frío?',r:'Vivían casi sin ropa en uno de los climas más fríos del mundo. Generaban calor internamente, se untaban con grasa de lobo marino y mantenían fuegos permanentes.',e:'Investigaciones confirman tasas metabólicas basales significativamente más altas que la media humana.'},
+  {id:'DA-07',tipo:'dificil',zona:'austral',cat:'Ciencias',q:'¿Qué es la "biodiversidad del océano austral" y por qué es crucial monitorearla ante el cambio climático?',r:'El océano austral tiene organismos únicos: peces anticongelantes, erizos gigantes, corales de aguas frías. Monitorearla permite detectar cómo el cambio climático afecta la cadena alimentaria global.',e:'Los peces de hielo antárticos producen proteínas anticongelantes de interés para la medicina.'},
+  // EVENTOS NORTE
+  {id:'EN-01',tipo:'evento',zona:'norte',nombre:'¡El Desierto Florece!',q:'Lluvia inesperada en pleno desierto. Millones de semillas dormidas despiertan.',efecto:'🎲 Todos los jugadores avanzan 2 casillas.',dato:'El desierto florido se activa con El Niño. Las semillas pueden esperar décadas para germinar.'},
+  {id:'EN-02',tipo:'evento',zona:'norte',nombre:'Aluvión en el Norte',q:'Una quebrada seca se convierte en un río de barro. Los caminos quedan cortados.',efecto:'🎲 Todos lanzan 1 dado. El que saque el número más bajo retrocede 3 casillas.',dato:'Los aluviones de Atacama en 2015 afectaron a 30.000 personas.'},
+  {id:'EN-03',tipo:'evento',zona:'norte',nombre:'Feria de Saberes Andinos',q:'En el mercado de un pueblo aimara, sabios comparten conocimiento ancestral sobre las estrellas y el agua.',efecto:'🎲 El jugador activo gana 3 PK sin responder ninguna pregunta.',dato:'Los pueblos andinos desarrollaron astronomía, medicina herbal y manejo del agua siglos antes de la llegada europea.'},
+  {id:'EN-04',tipo:'evento',zona:'norte',nombre:'Eco de Iquique — 1907',q:'Estás en la Escuela Santa María de Iquique. Miles de obreros esperan respuestas del gobierno.',efecto:'🎲 El jugador activo pregunta al grupo: "¿Qué sucedió en la Masacre de la Escuela Santa María de Iquique y cuándo fue?" Si alguien responde correctamente: gana 4 PK. Si nadie sabe: todos pierden 1 PK.',dato:'En 1907, el ejército chileno masacró a miles de obreros salitreros que protestaban en Iquique.'},
+  // EVENTOS CENTRO
+  {id:'EC-01',tipo:'evento',zona:'centro',nombre:'La Tierra Tiembla',q:'Un sismo de magnitud 7,2 sacude Santiago. Las alarmas suenan. ¿Sabes qué hacer?',efecto:'🎲 Todos lanzan 1 dado. IMPAR: retrocede 1 casilla. PAR: gana 1 PK.',dato:'Chile tiene en promedio un sismo de magnitud ≥6 cada año.'},
+  {id:'EC-02',tipo:'evento',zona:'centro',nombre:'Vendimia en el Valle Central',q:'Otoño en el Valle de Colchagua. Los racimos están listos. Tiempo de trabajo colaborativo.',efecto:'🎲 El jugador activo elige a otro jugador. Ambos responden la misma pregunta General simultáneamente. Si ambos aciertan: cada uno avanza 2 casillas extra. Si solo uno acierta: ese gana 2 PK.',dato:'Chile es el 5° exportador de vino del mundo.'},
+  {id:'EC-03',tipo:'evento',zona:'centro',nombre:'Erupción en el Horizonte',q:'El volcán Calbuco entra en erupción. Las cenizas llegan al Valle Central.',efecto:'🎲 El jugador activo retrocede 2 casillas (evacuación) PERO gana 2 PK.',dato:'El Calbuco hizo erupción en 2015 por primera vez en 43 años.'},
+  {id:'EC-04',tipo:'evento',zona:'centro',nombre:'18 de Septiembre de 1810',q:'Estás en el Cabildo de Santiago. Se debate si Chile debe autogobernarse. ¿Qué decides?',efecto:'🎲 ELIGE: (A) Avanzar 3 casillas sin responder. (B) Responder una carta Difícil → acierta: avanza 6 y gana 4 PK / falla: retrocede 2.',dato:'El 18 de septiembre de 1810 es el inicio del proceso independentista chileno.'},
+  // EVENTOS SUR
+  {id:'ES-01',tipo:'evento',zona:'sur',nombre:'Ceremonia Mapuche: El Nguillatún',q:'Eres invitado a observar el Nguillatún, la ceremonia más importante del pueblo mapuche.',efecto:'🎲 El jugador activo pasa su próximo turno sin lanzar dados, pero gana 5 PK inmediatamente.',dato:'El Nguillatún es una ceremonia de gratitud colectiva. El kultrún es el instrumento sagrado mapuche.'},
+  {id:'ES-02',tipo:'evento',zona:'sur',nombre:'Los Alerces Hablan',q:'Caminas entre alerces de 3.600 años. Han visto pasar civilizaciones enteras.',efecto:'🎲 En 30 segundos el jugador activo dice 3 especies del bosque nativo chileno. Logra: +4 PK y avanza 2. No logra: +1 PK. Válidas: alerce, araucaria, coihue, lenga, ñirre, mañío, ulmo, tineo, quillay, canelo, arrayán.',dato:'El alerce es Monumento Natural en Chile desde 1976. Su tala es delito.'},
+  {id:'ES-03',tipo:'evento',zona:'sur',nombre:'El Tsunami de 1960',q:'El terremoto más grande de la historia sacude Valdivia. Horas después llega el mar.',efecto:'🎲 Todos lanzan 1 dado. IMPAR: pierde 1 casilla. PAR: gana 1 PK.',dato:'El terremoto de Valdivia (22 mayo 1960, 9,5 Mw) generó un tsunami que llegó hasta Hawaii, Japón y Filipinas.'},
+  {id:'ES-04',tipo:'evento',zona:'sur',nombre:'Colonos del Sur',q:'Corren los años 1860. Familias de colonos alemanes llegan al sur de Chile en barco.',efecto:'🎲 El jugador a la IZQUIERDA del activo le da 2 PK al jugador activo. El jugador activo avanza 1 casilla.',dato:'La colonización alemana del sur (1845–1875) transformó ciudades como Valdivia, Osorno y Puerto Montt.'},
+  // EVENTOS AUSTRAL
+  {id:'EA-01',tipo:'evento',zona:'austral',nombre:'Rumbo a la Antártica',q:'El barco rompe-hielos zarpa de Punta Arenas. La misión: estudiar el cambio climático.',efecto:'🎲 El jugador activo responde una carta Difícil. Si acierta: avanza directo a casilla 55 y gana 5 PK. Si falla: permanece en su lugar pero gana 2 PK.',dato:'Chile opera varias bases científicas en la Antártica. La Base Arturo Prat (1948) es la más antigua.'},
+  {id:'EA-02',tipo:'evento',zona:'austral',nombre:'El Agujero de Ozono',q:'Los sensores detectan que el agujero de ozono ha crecido. La radiación UV aumenta.',efecto:'🎲 Desafío colectivo. El grupo debe nombrar 3 problemas ambientales causados por los humanos, contando hasta 30 en voz alta. Si lo logran: nadie pierde PK. Si no: todos pierden 1 PK.',dato:'Los CFC destruyen el ozono. El Protocolo de Montreal (1987) los prohibió globalmente.'},
+  {id:'EA-03',tipo:'evento',zona:'austral',nombre:'Colonia de Pingüinos',q:'Miles de pingüinos de Magallanes cuidan sus huevos. Te miran con curiosidad.',efecto:'🎲 Todos los jugadores en zona Austral avanzan 2 casillas. El jugador activo además gana 2 PK.',dato:'En Chile viven cinco especies de pingüinos: Magallanes, Humboldt, Papúa, Barbijo y Pingüino Rey.'},
+  {id:'EA-04',tipo:'evento',zona:'austral',nombre:'El Desafío Antártico Final',q:'Estás ante el continente blanco. Solo queda una pregunta entre tú y la victoria.',efecto:'🎲 ¡SOLO se activa en casillas 56–59! Responde una carta Difícil con reloj de 60 segundos. Si acierta: ¡GANA! Título de "Gran Explorador/a de Chile" + 10 PK. Si falla: retrocede 4 casillas.',dato:'La Antártica es el continente más seco, frío y ventoso del planeta.'}
+];
+
+let currentFilter = 'all';
+
+function filterCards(f) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  renderPages();
+}
+
+function getCardClass(c) {
+  if (c.tipo === 'personaje') return 'card-personaje';
+  if (c.tipo === 'dificil') return `card-dificil`;
+  if (c.tipo === 'evento') return 'card-evento';
+  return `card-general-${c.zona}`;
+}
+
+function renderFrontCard(c) {
+  if (c.tipo === 'personaje') {
+    return `<div class="card card-personaje">
+      <div class="card-logo">Chile: El Gran Viaje</div>
+      <div class="card-zona-row"><span class="card-zona-icon">${c.emoji}</span><span class="card-zona-label">Personaje · ${c.zona}</span></div>
+      <div class="card-categoria">${c.cat}</div>
+      <div class="card-divider"></div>
+      <div style="font-size:10pt;font-weight:900;color:#fff;margin-bottom:2mm;line-height:1.2">${c.nombre}</div>
+      <div style="font-size:6pt;color:rgba(255,255,255,0.7);margin-bottom:2mm">${c.anos}</div>
+      <div class="card-respuesta-block">
+        <div class="card-resp-label">HABILIDAD PASIVA · ${c.pasiva_nombre}</div>
+        <div style="font-size:6pt;color:#fff;line-height:1.3">${c.pasiva}</div>
+      </div>
+      <div class="card-respuesta-block" style="margin-top:1mm">
+        <div class="card-resp-label" style="color:#FFD700">HABILIDAD ACTIVA · ${c.activa_nombre}</div>
+        <div style="font-size:6pt;color:#fff;line-height:1.3">${c.activa}</div>
+      </div>
+      <div class="card-footer" style="margin-top:auto"><span class="card-id">${c.id}</span><span class="card-tipo-icon">${c.emoji}</span></div>
+    </div>`;
+  }
+  if (c.tipo === 'evento') {
+    return `<div class="card card-evento">
+      <div class="card-logo">Chile: El Gran Viaje</div>
+      <div class="card-zona-row"><span class="card-zona-icon">${ZONA_ICONS[c.zona]}</span><span class="card-zona-label">Evento · ${ZONA_LABELS[c.zona]}</span></div>
+      <div class="card-divider"></div>
+      <div class="card-evento-nombre">${c.nombre}</div>
+      <div class="card-evento-desc">${c.q}</div>
+      <div class="card-evento-efecto">
+        <div class="card-evento-efecto-label">EFECTO</div>
+        <div class="card-evento-efecto-text">${c.efecto}</div>
+      </div>
+      <div class="card-evento-dato">${c.dato}</div>
+      <div class="card-footer" style="margin-top:auto"><span class="card-id">${c.id}</span><span class="card-tipo-icon">⚡</span></div>
+    </div>`;
+  }
+  // General or Difícil
+  const icon = c.tipo === 'dificil' ? '💀' : '❓';
+  const respColor = c.tipo === 'dificil' ? '#FFB347' : '#90EE90';
+  return `<div class="card ${getCardClass(c)}">
+    <div class="card-logo">Chile: El Gran Viaje</div>
+    <div class="card-zona-row"><span class="card-zona-icon">${ZONA_ICONS[c.zona]}</span><span class="card-zona-label">${ZONA_LABELS[c.zona]}</span></div>
+    <div class="card-categoria">${c.cat}</div>
+    <div class="card-divider"></div>
+    <div class="card-pregunta">${c.q}</div>
+    <div class="card-respuesta-block">
+      <div class="card-resp-label" style="color:${respColor}">✅ RESPUESTA</div>
+      <div class="card-respuesta-text" style="color:${respColor}">${c.r}</div>
+    </div>
+    <div class="card-explicacion-text">${c.e}</div>
+    <div class="card-footer"><span class="card-id">${c.id}</span><span class="card-tipo-icon">${icon}</span></div>
+  </div>`;
+}
+
+function renderBackCard(c) {
+  // Only for personaje type
+  return `<div class="card card-back">
+    <div class="card-logo">Chile: El Gran Viaje — Reverso</div>
+    <div class="card-divider"></div>
+    <div class="char-name">${c.nombre}</div>
+    <div class="char-years">${c.anos} · ${c.cat}</div>
+    <div class="bio-text">${c.bio}</div>
+    <div class="skill-block">
+      <div class="skill-label">⚡ Pasiva: ${c.pasiva_nombre}</div>
+      <div class="skill-text">${c.pasiva}</div>
+    </div>
+    <div class="skill-block">
+      <div class="skill-label" style="color:#FFD700">★ Activa: ${c.activa_nombre}</div>
+      <div class="skill-text">${c.activa}</div>
+    </div>
+    <div class="char-cita">"${c.cita}"</div>
+  </div>`;
+}
+
+function renderPages() {
+  let cards = [];
+  if (currentFilter === 'all') {
+    cards = CARDS_ALL.map(c => renderFrontCard(c));
+    // Add personaje fronts from CHARS_DATA too (as they're not in CARDS_ALL)
+    cards = [...CHARS_DATA.map(c => renderFrontCard({...c,tipo:'personaje'})), ...CARDS_ALL.map(c => renderFrontCard(c))];
+  } else if (currentFilter === 'general') {
+    cards = CARDS_ALL.filter(c => c.tipo === 'general').map(c => renderFrontCard(c));
+  } else if (currentFilter === 'dificil') {
+    cards = CARDS_ALL.filter(c => c.tipo === 'dificil').map(c => renderFrontCard(c));
+  } else if (currentFilter === 'evento') {
+    cards = CARDS_ALL.filter(c => c.tipo === 'evento').map(c => renderFrontCard(c));
+  } else if (currentFilter === 'personaje') {
+    cards = CHARS_DATA.map(c => renderFrontCard({...c, tipo:'personaje'}));
+  } else if (currentFilter === 'personaje-reverso') {
+    cards = CHARS_DATA.map(c => renderBackCard(c));
+  }
+
+  const perPage = 9;
+  const pages = [];
+  for (let i = 0; i < cards.length; i += perPage) {
+    pages.push(cards.slice(i, i + perPage));
+  }
+
+  const wrapper = document.getElementById('pages-wrapper');
+  wrapper.innerHTML = '';
+  const totalPages = pages.length;
+  document.getElementById('card-count').textContent = `${cards.length} cartas · ${totalPages} páginas A4`;
+
+  pages.forEach((pageCards, pi) => {
+    const label = document.createElement('div');
+    label.className = 'page-label';
+    label.textContent = `Página ${pi + 1} / ${totalPages}`;
+    wrapper.appendChild(label);
+    const page = document.createElement('div');
+    page.className = 'page';
+    page.innerHTML = pageCards.join('');
+    wrapper.appendChild(page);
+  });
+}
+
+renderPages();
+</script>
+</body>
+</html>

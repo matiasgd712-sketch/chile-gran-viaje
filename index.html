@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chile: El Gran Viaje</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --norte:#E8B84B;--centro:#4CAF50;--sur:#2E7D32;--austral:#1565C0;
+  --rojo:#C0392B;--azul:#1A3A5C;--dorado:#D4A017;--blanco:#FFFFFF;
+  --quiz-color:#27AE60;--trampa-color:#C0392B;--evento-color:#2980B9;--sello-color:#F39C12;
+}
+body{font-family:'Segoe UI',sans-serif;background:#1a1a2e;color:#eee;min-height:100vh;overflow-x:hidden}
+.screen{display:none;min-height:100vh}
+.screen.active{display:flex;flex-direction:column}
+
+/* WELCOME */
+#screen-welcome{background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);align-items:center;justify-content:center;text-align:center;gap:24px}
+.logo-title{font-size:3rem;font-weight:900;color:#E8B84B;text-shadow:0 0 30px rgba(232,184,75,0.5);letter-spacing:2px}
+.logo-sub{font-size:1.2rem;color:#aaa;letter-spacing:4px}
+.logo-flag{font-size:4rem;margin-bottom:8px}
+.btn-primary{background:linear-gradient(135deg,#E8B84B,#D4A017);color:#1a1a2e;border:none;padding:16px 48px;font-size:1.2rem;font-weight:700;border-radius:50px;cursor:pointer;transition:all .3s;letter-spacing:1px}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(232,184,75,0.4)}
+.btn-secondary{background:transparent;color:#E8B84B;border:2px solid #E8B84B;padding:12px 32px;font-size:1rem;font-weight:600;border-radius:50px;cursor:pointer;transition:all .3s}
+.btn-secondary:hover{background:#E8B84B22}
+
+/* SETUP */
+#screen-setup{background:#16213e;align-items:center;justify-content:center;gap:24px;padding:32px}
+.setup-card{background:#0f3460;border-radius:16px;padding:32px;max-width:480px;width:100%;box-shadow:0 8px 32px rgba(0,0,0,0.4)}
+.setup-title{font-size:1.5rem;font-weight:700;color:#E8B84B;margin-bottom:24px;text-align:center}
+.player-row{display:flex;align-items:center;gap:12px;margin-bottom:16px;background:#ffffff11;border-radius:10px;padding:12px}
+.player-num{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.9rem;flex-shrink:0}
+.player-input{flex:1;background:transparent;border:1px solid #ffffff33;border-radius:8px;padding:8px 12px;color:#eee;font-size:1rem;outline:none}
+.player-input:focus{border-color:#E8B84B}
+.player-colors{display:flex;gap:6px}
+.color-dot{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .2s}
+.color-dot.selected{border-color:#fff;transform:scale(1.2)}
+.num-players-row{display:flex;gap:12px;justify-content:center;margin-bottom:24px}
+.num-btn{width:56px;height:56px;border-radius:12px;border:2px solid #ffffff33;background:transparent;color:#eee;font-size:1.3rem;font-weight:700;cursor:pointer;transition:all .2s}
+.num-btn.selected{background:#E8B84B;color:#1a1a2e;border-color:#E8B84B}
+
+/* CHARACTER SELECT */
+#screen-characters{background:#16213e;align-items:center;justify-content:flex-start;padding:24px;gap:16px;overflow-y:auto}
+.char-header{text-align:center;width:100%}
+.char-header h2{color:#E8B84B;font-size:1.4rem}
+.char-header p{color:#aaa;font-size:0.9rem;margin-top:4px}
+.char-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;width:100%;max-width:900px}
+.char-card{background:#0f3460;border-radius:16px;padding:20px;cursor:pointer;border:3px solid transparent;transition:all .3s}
+.char-card:hover{transform:translateY(-4px);box-shadow:0 8px 24px rgba(0,0,0,0.4)}
+.char-card.selected{border-color:#E8B84B;background:#E8B84B22}
+.char-card.taken{opacity:0.4;cursor:not-allowed;pointer-events:none}
+.char-avatar{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.8rem;margin:0 auto 12px;font-weight:700}
+.char-name{font-size:1.1rem;font-weight:700;text-align:center;color:#E8B84B}
+.char-years{font-size:0.8rem;color:#aaa;text-align:center;margin-bottom:12px}
+.char-ability{font-size:0.8rem;color:#ccc;margin-bottom:6px}
+.char-ability strong{color:#4CAF50}
+.char-ability.activa strong{color:#E8B84B}
+
+/* GAME SCREEN */
+#screen-game{background:#0d1117;flex-direction:column;overflow:hidden;height:100vh}
+.game-header{background:#161b22;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #30363d;flex-shrink:0}
+.game-title-small{font-size:1rem;font-weight:700;color:#E8B84B}
+.players-bar{display:flex;gap:8px;overflow-x:auto;padding:4px}
+.player-chip{display:flex;align-items:center;gap:6px;background:#21262d;border-radius:20px;padding:6px 12px;border:2px solid transparent;transition:all .2s;white-space:nowrap;flex-shrink:0}
+.player-chip.active-turn{border-color:var(--player-color, #E8B84B);background:#ffffff11}
+.player-chip-dot{width:10px;height:10px;border-radius:50%;background:var(--player-color)}
+.player-chip-name{font-size:0.8rem;font-weight:600}
+.player-chip-pk{font-size:0.75rem;color:#aaa}
+.player-chip-seals{font-size:0.7rem}
+
+/* BOARD */
+.board-container{flex:1;overflow:auto;padding:8px;display:flex;align-items:center;justify-content:center}
+.board{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;max-width:1000px;width:100%}
+.cell{aspect-ratio:1;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;font-size:0.55rem;font-weight:600;cursor:default;border:1px solid rgba(255,255,255,0.1);transition:all .2s;min-height:40px}
+.cell.norte{background:#E8B84B22;border-color:#E8B84B44}
+.cell.centro{background:#4CAF5022;border-color:#4CAF5044}
+.cell.sur{background:#2E7D3222;border-color:#2E7D3244}
+.cell.austral{background:#1565C022;border-color:#1565C044}
+.cell.type-quiz{box-shadow:inset 0 0 0 2px #27AE6088}
+.cell.type-trampa{box-shadow:inset 0 0 0 2px #C0392B88}
+.cell.type-evento{box-shadow:inset 0 0 0 2px #2980B988}
+.cell.type-sello{box-shadow:inset 0 0 0 2px #F39C1288}
+.cell-num{font-size:0.55rem;color:rgba(255,255,255,0.4);position:absolute;top:2px;left:3px}
+.cell-icon{font-size:0.9rem}
+.cell-players{display:flex;flex-wrap:wrap;gap:1px;position:absolute;bottom:1px;right:1px}
+.cell-token{width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,0.3)}
+.cell.current-highlight{animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{box-shadow:inset 0 0 0 2px #E8B84B}50%{box-shadow:inset 0 0 0 3px #E8B84B,0 0 12px #E8B84B88}}
+
+/* ACTION PANEL */
+.action-panel{background:#161b22;border-top:1px solid #30363d;padding:12px 16px;flex-shrink:0}
+.turn-info{font-size:0.9rem;color:#aaa;margin-bottom:8px}
+.turn-info span{color:#E8B84B;font-weight:700}
+.dice-area{display:flex;gap:12px;align-items:center}
+.dice{width:56px;height:56px;background:#21262d;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.8rem;border:2px solid #30363d;transition:all .3s}
+.dice.rolling{animation:rollDice 0.5s ease-in-out}
+@keyframes rollDice{0%,100%{transform:rotate(0deg)}25%{transform:rotate(-15deg)}75%{transform:rotate(15deg)}}
+.btn-roll{background:linear-gradient(135deg,#E8B84B,#D4A017);color:#1a1a2e;border:none;padding:12px 28px;font-size:1rem;font-weight:700;border-radius:12px;cursor:pointer;transition:all .2s}
+.btn-roll:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 4px 16px rgba(232,184,75,0.4)}
+.btn-roll:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+.zone-badge{padding:4px 12px;border-radius:12px;font-size:0.8rem;font-weight:600;color:#1a1a2e}
+.zone-badge.norte{background:#E8B84B}
+.zone-badge.centro{background:#4CAF50}
+.zone-badge.sur{background:#2E7D32;color:#fff}
+.zone-badge.austral{background:#1565C0;color:#fff}
+
+/* MODALS */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px;opacity:0;pointer-events:none;transition:opacity .3s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:#161b22;border-radius:20px;max-width:540px;width:100%;max-height:90vh;overflow-y:auto;border:1px solid #30363d;transform:scale(0.9);transition:transform .3s}
+.modal-overlay.open .modal{transform:scale(1)}
+
+/* CARD MODAL */
+.card-modal-header{padding:20px 20px 0;display:flex;justify-content:space-between;align-items:center}
+.card-type-badge{padding:4px 14px;border-radius:20px;font-size:0.8rem;font-weight:700}
+.card-type-badge.general{background:#27AE60;color:#fff}
+.card-type-badge.dificil{background:#C0392B;color:#fff}
+.card-type-badge.evento{background:#2980B9;color:#fff}
+.card-zone-badge{font-size:0.8rem;color:#aaa}
+.card-body{padding:20px}
+.card-event-name{font-size:1.3rem;font-weight:700;color:#E8B84B;margin-bottom:12px}
+.card-event-desc{font-size:0.95rem;color:#ccc;line-height:1.6;margin-bottom:16px;font-style:italic}
+.card-categoria{font-size:0.8rem;color:#888;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px}
+.card-pregunta{font-size:1.1rem;font-weight:700;color:#eee;line-height:1.5;margin-bottom:16px}
+.card-efecto{background:#1a3a5c;border-radius:10px;padding:14px;font-size:0.9rem;color:#ccc;margin-bottom:12px;line-height:1.5}
+.card-dato{background:#21262d;border-radius:10px;padding:12px;font-size:0.8rem;color:#aaa;line-height:1.5;border-left:3px solid #E8B84B}
+.timer-bar-wrap{height:8px;background:#21262d;border-radius:4px;margin:12px 0;overflow:hidden}
+.timer-bar{height:100%;background:#27AE60;border-radius:4px;transition:width 1s linear}
+.timer-bar.warning{background:#E8B84B}
+.timer-bar.danger{background:#C0392B}
+.timer-text{font-size:0.85rem;color:#aaa;text-align:center}
+.card-respuesta-wrap{background:#1a3a1a;border-radius:10px;padding:14px;margin-bottom:12px;display:none}
+.card-respuesta-wrap.visible{display:block}
+.card-respuesta-label{font-size:0.75rem;color:#4CAF50;font-weight:700;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px}
+.card-respuesta{font-size:1rem;color:#4CAF50;font-weight:600;line-height:1.5}
+.card-explicacion{font-size:0.82rem;color:#888;margin-top:8px;line-height:1.5}
+.card-actions{padding:0 20px 20px;display:flex;gap:10px;flex-wrap:wrap}
+.btn-show-answer{flex:1;background:#21262d;color:#E8B84B;border:2px solid #E8B84B;padding:12px;border-radius:12px;cursor:pointer;font-size:0.95rem;font-weight:600;transition:all .2s}
+.btn-show-answer:hover{background:#E8B84B22}
+.btn-correct{flex:1;background:#27AE60;color:#fff;border:none;padding:12px;border-radius:12px;cursor:pointer;font-size:0.95rem;font-weight:700;display:none;transition:all .2s}
+.btn-correct:hover{background:#2ECC71}
+.btn-incorrect{flex:1;background:#C0392B;color:#fff;border:none;padding:12px;border-radius:12px;cursor:pointer;font-size:0.95rem;font-weight:700;display:none;transition:all .2s}
+.btn-incorrect:hover{background:#E74C3C}
+.btn-event-done{width:100%;background:#2980B9;color:#fff;border:none;padding:14px;border-radius:12px;cursor:pointer;font-size:1rem;font-weight:700;transition:all .2s}
+.btn-event-done:hover{background:#3498DB}
+
+/* DICE MODAL */
+.dice-modal-content{padding:40px;text-align:center}
+.dice-display{display:flex;gap:24px;justify-content:center;margin-bottom:24px}
+.big-dice{width:80px;height:80px;background:#21262d;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:3rem;border:3px solid #E8B84B}
+.dice-total{font-size:2.5rem;font-weight:900;color:#E8B84B;margin-bottom:8px}
+.dice-total-label{font-size:0.9rem;color:#aaa}
+
+/* VICTORY MODAL */
+.victory-content{padding:40px;text-align:center}
+.victory-trophy{font-size:5rem;margin-bottom:16px}
+.victory-title{font-size:2rem;font-weight:900;color:#E8B84B;margin-bottom:8px}
+.victory-player{font-size:1.3rem;color:#eee;margin-bottom:4px}
+.victory-detail{font-size:0.9rem;color:#aaa;margin-bottom:24px}
+.victory-stats{background:#21262d;border-radius:12px;padding:16px;margin-bottom:24px;text-align:left}
+.victory-stat-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #30363d;font-size:0.9rem}
+.victory-stat-row:last-child{border:none}
+
+/* NOTIFICATION */
+.notif{position:fixed;top:16px;right:16px;background:#21262d;border:1px solid #30363d;border-radius:12px;padding:12px 20px;font-size:0.9rem;max-width:320px;z-index:200;transform:translateX(120%);transition:transform .3s}
+.notif.show{transform:translateX(0)}
+.notif.success{border-color:#27AE60;color:#4CAF50}
+.notif.error{border-color:#C0392B;color:#E74C3C}
+.notif.info{border-color:#E8B84B;color:#E8B84B}
+
+/* LEGEND */
+.legend{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;padding:6px 16px;background:#0d1117;border-bottom:1px solid #30363d;font-size:0.72rem;color:#888;flex-shrink:0}
+.legend-item{display:flex;align-items:center;gap:4px}
+.legend-dot{width:10px;height:10px;border-radius:2px}
+
+/* RESPONSIVE */
+@media(max-width:600px){
+  .logo-title{font-size:2rem}
+  .char-grid{grid-template-columns:1fr 1fr}
+  .board{grid-template-columns:repeat(15,1fr);gap:2px}
+  .cell{min-height:28px;border-radius:4px}
+  .cell-icon{font-size:0.7rem}
+}
+@media(max-width:400px){
+  .char-grid{grid-template-columns:1fr}
+  .cell-num{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- WELCOME -->
+<div id="screen-welcome" class="screen active">
+  <div class="logo-flag">🇨🇱</div>
+  <div class="logo-title">CHILE</div>
+  <div class="logo-sub">EL GRAN VIAJE</div>
+  <p style="color:#888;font-size:0.9rem;max-width:340px;text-align:center;line-height:1.6">
+    Juego de mesa educativo · Historia, Geografía y Ciencias Naturales · 6° a 8° Básico
+  </p>
+  <button class="btn-primary" onclick="showScreen('screen-setup')">Iniciar Juego</button>
+  <a href="print-cards.html" target="_blank" class="btn-secondary" style="margin-top:4px;text-decoration:none;display:inline-block;text-align:center">Imprimir Cartas</a>
+</div>
+
+<!-- SETUP -->
+<div id="screen-setup" class="screen">
+  <div class="setup-card" style="margin-top:32px">
+    <div class="setup-title">¿Cuántos jugadores?</div>
+    <div class="num-players-row" id="num-players-row">
+      <button class="num-btn" onclick="setNumPlayers(2)">2</button>
+      <button class="num-btn selected" onclick="setNumPlayers(3)">3</button>
+      <button class="num-btn" onclick="setNumPlayers(4)">4</button>
+    </div>
+    <div id="players-inputs"></div>
+    <button class="btn-primary" style="width:100%;margin-top:16px" onclick="goToCharSelect()">Elegir Personajes →</button>
+    <button class="btn-secondary" style="width:100%;margin-top:8px" onclick="showScreen('screen-welcome')">← Volver</button>
+  </div>
+</div>
+
+<!-- CHARACTER SELECT -->
+<div id="screen-characters" class="screen">
+  <div class="char-header">
+    <h2 id="char-select-title">Jugador 1: Elige tu personaje</h2>
+    <p>Cada personaje tiene habilidades únicas</p>
+  </div>
+  <div class="char-grid" id="char-grid"></div>
+  <button class="btn-secondary" id="btn-char-skip" onclick="skipToNext()" style="display:none">Siguiente jugador →</button>
+</div>
+
+<!-- GAME -->
+<div id="screen-game" class="screen">
+  <div class="game-header">
+    <div class="game-title-small">🇨🇱 Chile: El Gran Viaje</div>
+    <div class="players-bar" id="players-bar"></div>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#E8B84B"></div> Norte</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#4CAF50"></div> Centro</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#2E7D32"></div> Sur</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#1565C0"></div> Austral</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#27AE60;border-radius:50%"></div> Quiz</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#C0392B;border-radius:50%"></div> Trampa</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#2980B9;border-radius:50%"></div> Evento</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#F39C12;border-radius:50%"></div> Sello ⭐</div>
+  </div>
+  <div class="board-container">
+    <div class="board" id="board"></div>
+  </div>
+  <div class="action-panel">
+    <div class="turn-info" id="turn-info">Turno de <span id="turn-player-name">-</span></div>
+    <div class="dice-area">
+      <div class="dice" id="dice1">⚀</div>
+      <div class="dice" id="dice2">⚀</div>
+      <button class="btn-roll" id="btn-roll" onclick="rollDice()">Lanzar Dados</button>
+      <div id="current-zone-badge"></div>
+    </div>
+  </div>
+</div>
+
+<!-- DICE MODAL -->
+<div class="modal-overlay" id="modal-dice">
+  <div class="modal">
+    <div class="dice-modal-content">
+      <div class="dice-display">
+        <div class="big-dice" id="big-dice1">🎲</div>
+        <div class="big-dice" id="big-dice2">🎲</div>
+      </div>
+      <div class="dice-total" id="dice-total">-</div>
+      <div class="dice-total-label" id="dice-result-label">casillas</div>
+    </div>
+  </div>
+</div>
+
+<!-- CARD MODAL -->
+<div class="modal-overlay" id="modal-card">
+  <div class="modal">
+    <div class="card-modal-header">
+      <div class="card-type-badge" id="card-type-badge">General</div>
+      <div class="card-zone-badge" id="card-zone-badge">Norte</div>
+    </div>
+    <div class="card-body">
+      <!-- EVENTO -->
+      <div id="event-section" style="display:none">
+        <div class="card-event-name" id="event-name"></div>
+        <div class="card-event-desc" id="event-desc"></div>
+        <div class="card-efecto" id="event-efecto"></div>
+        <div class="card-dato" id="event-dato"></div>
+      </div>
+      <!-- QUIZ / TRAMPA -->
+      <div id="quiz-section" style="display:none">
+        <div class="card-categoria" id="card-categoria"></div>
+        <div class="card-pregunta" id="card-pregunta"></div>
+        <div class="timer-bar-wrap"><div class="timer-bar" id="timer-bar"></div></div>
+        <div class="timer-text" id="timer-text">30s</div>
+        <div class="card-respuesta-wrap" id="card-respuesta-wrap">
+          <div class="card-respuesta-label">✅ Respuesta correcta</div>
+          <div class="card-respuesta" id="card-respuesta"></div>
+          <div class="card-explicacion" id="card-explicacion"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-actions" id="card-actions">
+      <button class="btn-show-answer" id="btn-show-answer" onclick="showAnswer()">Mostrar Respuesta</button>
+      <button class="btn-correct" id="btn-correct" onclick="resolveCard(true)">✓ Correcto (+PK)</button>
+      <button class="btn-incorrect" id="btn-incorrect" onclick="resolveCard(false)">✗ Incorrecto</button>
+      <button class="btn-event-done" id="btn-event-done" onclick="resolveEvent()" style="display:none">Aplicar Efecto y Continuar</button>
+    </div>
+  </div>
+</div>
+
+<!-- VICTORY MODAL -->
+<div class="modal-overlay" id="modal-victory">
+  <div class="modal">
+    <div class="victory-content">
+      <div class="victory-trophy">🏆</div>
+      <div class="victory-title">¡Gran Explorador/a!</div>
+      <div class="victory-player" id="victory-player-name"></div>
+      <div class="victory-detail" id="victory-player-char"></div>
+      <div class="victory-stats" id="victory-stats"></div>
+      <button class="btn-primary" style="width:100%" onclick="restartGame()">Nueva Partida</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATION -->
+<div class="notif" id="notif"></div>
+
+<script>
+// ========== CARD DATA ==========
+const CHARS = [
+  {id:'P-01',nombre:'Javiera Carrera',anos:'1781–1862',zona:'centro',cat:'Historia',
+   pasiva:'En zona Centro: respuesta correcta → avanza 3 casillas (no 2).',
+   activa:'Patria o Muerte: descarta una Trampa sin responderla y avanza 1 casilla.',
+   emoji:'⚔️',color:'#E74C3C'},
+  {id:'P-02',nombre:'Gabriela Mistral',anos:'1889–1957',zona:'norte',cat:'Cultura',
+   pasiva:'En Casilla Evento: puede leer la carta completa antes de decidir.',
+   activa:'La Maestra Rural: elige la categoría de tu próxima pregunta.',
+   emoji:'📚',color:'#9B59B6'},
+  {id:'P-03',nombre:'Elena Caffarena',anos:'1906–2003',zona:'centro',cat:'Ciudadanía',
+   pasiva:'Inmune a eventos negativos que afecten al jugador con menos PK.',
+   activa:'Derecho a Apelar: si otro falla, respondes tú la misma pregunta.',
+   emoji:'⚖️',color:'#3498DB'},
+  {id:'P-04',nombre:'Lautaro',anos:'~1534–1557',zona:'sur',cat:'Historia',
+   pasiva:'En zona Sur: respuesta incorrecta → NO retrocede (aunque sí pierde PK).',
+   activa:'Emboscada: interrumpe turno de rival a ≤4 casillas. Si aciertas y él falla: robas 2 PK.',
+   emoji:'🏹',color:'#E67E22'},
+  {id:'P-05',nombre:'Claudio Gay',anos:'1800–1873',zona:'centro',cat:'Ciencias',
+   pasiva:'En preguntas de Ciencias/Geografía: si fallas, NO pierdes PK.',
+   activa:'Expedición Científica: avanza directo a la siguiente zona (usa en últimas 3 casillas de zona).',
+   emoji:'🌿',color:'#27AE60'},
+  {id:'P-06',nombre:'Rodulfo Philippi',anos:'1808–1904',zona:'norte',cat:'Ciencias',
+   pasiva:'En zona Norte: preguntas de Ciencias correctas otorgan +1 PK extra (3 en vez de 2).',
+   activa:'Descubrimiento: mira carta de Evento sin activarla. Decides si se aplica.',
+   emoji:'🔬',color:'#16A085'}
+];
+
+// Board tile types (0 = start, 1-60 = squares)
+const BOARD_TYPES = [
+  null,
+  // NORTE 1-15
+  'normal','quiz','quiz','trampa','normal','quiz','evento','quiz','trampa','normal','quiz','quiz','trampa','quiz','sello',
+  // CENTRO 16-30
+  'normal','quiz','trampa','quiz','evento','normal','quiz','quiz','trampa','quiz','evento','normal','trampa','quiz','sello',
+  // SUR 31-45
+  'normal','quiz','trampa','quiz','evento','normal','quiz','quiz','trampa','quiz','evento','normal','trampa','quiz','sello',
+  // AUSTRAL 46-60
+  'normal','quiz','trampa','quiz','evento','normal','quiz','quiz','trampa','quiz','evento','normal','trampa','quiz','sello'
+];
+
+const ZONE_NAMES = ['','norte','norte','norte','norte','norte','norte','norte','norte','norte','norte','norte','norte','norte','norte','norte',
+  'centro','centro','centro','centro','centro','centro','centro','centro','centro','centro','centro','centro','centro','centro','centro',
+  'sur','sur','sur','sur','sur','sur','sur','sur','sur','sur','sur','sur','sur','sur','sur',
+  'austral','austral','austral','austral','austral','austral','austral','austral','austral','austral','austral','austral','austral','austral','austral'];
+
+const DICE_FACES = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+const PLAYER_COLORS = ['#E74C3C','#3498DB','#27AE60','#F39C12'];
+const TYPE_ICONS = {normal:'',quiz:'❓',trampa:'💀',evento:'⚡',sello:'⭐'};
+const ZONE_LABELS = {norte:'Norte',centro:'Centro',sur:'Sur',austral:'Austral'};
+
+// Card decks
+function buildDecks() {
+  const d = {general:{norte:[],centro:[],sur:[],austral:[]},
+             dificil:{norte:[],centro:[],sur:[],austral:[]},
+             evento:{norte:[],centro:[],sur:[],austral:[]}};
+  // Generales Norte
+  const gn=[
+    ['GN-01','Geografía','¿Cuál es el desierto más árido del mundo no polar, ubicado en el norte de Chile?','El desierto de Atacama.','Se extiende por Arica, Tarapacá y Antofagasta. La NASA lo usa como análogo de Marte.'],
+    ['GN-02','Historia','¿Qué mineral motivó la Guerra del Pacífico y fue la principal riqueza del norte en el siglo XIX?','El salitre (nitrato de sodio natural).','Chile ganó e incorporó Antofagasta y Tarapacá (1879–1884).'],
+    ['GN-03','Ciencias','¿Qué ave rosada vive en las lagunas del altiplano del norte de Chile?','El flamenco chileno (Phoenicopterus chilensis).','Su color rosado proviene de los pigmentos de las algas y crustáceos que consumen.'],
+    ['GN-04','Geografía','¿Cómo se llama la región de alta altitud (sobre 3.000 m) con salares y volcanes en el norte?','La Puna o el Altiplano.','Incluye el Salar de Atacama, el Lago Chungará y más de 60 volcanes.'],
+    ['GN-05','Historia','¿Qué pueblo originario habitó el oasis de San Pedro de Atacama?','Los atacameños o Lican Antai.','Desarrollaron rutas de caravanas que conectaban el Pacífico con la Amazonia.'],
+    ['GN-06','Geografía','¿Cuál es la ciudad más septentrional de Chile?','Arica, capital de la Región de Arica y Parinacota.','Fue peruana hasta 1880, cuando Chile la incorporó tras la Guerra del Pacífico.'],
+    ['GN-07','Historia','¿Qué guerra enfrentó a Chile contra Perú y Bolivia entre 1879 y 1884?','La Guerra del Pacífico.','Bolivia quedó sin salida al mar, situación que sigue siendo conflicto diplomático.'],
+    ['GN-08','Ciencias','¿Cómo se llaman los chorros de agua caliente y vapor del norte de Chile por actividad volcánica?','Los géiseres. El campo del Tatio es el más famoso.','El Tatio está a 4.500 metros de altitud y es el mayor campo de géiseres del hemisferio sur.'],
+    ['GN-09','Geografía','¿Cuál es el salar más grande de Chile y qué mineral estratégico contiene?','El Salar de Atacama. Contiene las mayores reservas de litio de Chile.','Chile tiene el 22% de las reservas mundiales de litio.'],
+    ['GN-10','Historia','¿Qué pueblo de la costa norte usaba balsas de cuero de lobo marino para pescar?','Los changos.','Eran nómadas costeros expertos en pesca y recolección marina.'],
+    ['GN-11','Ciencias','¿Cómo se llama el camélido silvestre del altiplano cuya lana es una de las más finas del mundo?','La vicuña (Vicugna vicugna).','En el Imperio Inca, solo el Sapa Inca podía usar lana de vicuña.'],
+    ['GN-12','Geografía','¿Qué zona de terreno plano árido se extiende entre la Cordillera de la Costa y los Andes en el norte?','La Pampa del Tamarugal o Depresión Intermedia.','En ella se instalaron las grandes oficinas salitreras del siglo XIX.'],
+    ['GN-13','Historia','¿Qué naturalista germano-chileno exploró el desierto de Atacama en el siglo XIX?','Rodulfo Amando Philippi (1808–1904).','Describió más de 3.000 especies nuevas. Director del Museo Nacional por 40 años.'],
+    ['GN-14','Ciencias','¿Por qué el norte de Chile es uno de los mejores lugares del mundo para instalar telescopios?','Por cielos despejados más de 300 noches al año, altitud elevada, mínima humedad y escasa contaminación lumínica.','El ALMA, el VLT y el futuro ELT están allí.'],
+    ['GN-15','Historia','¿Qué pueblo originario del altiplano celebra su año nuevo el 21 de junio?','Los aimaras. Su año nuevo se llama Machaq Mara.','El 21 de junio (solsticio de invierno) marca el inicio del nuevo ciclo agrícola andino.'],
+    ['GN-16','Geografía','¿Qué mineral metálico es actualmente el principal recurso exportado desde el norte de Chile?','El cobre.','Chile es el mayor productor y exportador de cobre del mundo, con más del 25% de la producción global.'],
+    ['GN-17','Ciencias','¿Qué animal doméstico andino se usa como animal de carga y por su lana?','La llama (Lama glama).','Fueron domesticadas hace más de 4.000 años. Pueden cargar hasta 30 kg.'],
+    ['GN-18','Historia','¿Qué sistema colonial obligaba a los indígenas a trabajar en minas por turnos?','La mita.','Fue devastador para los pueblos indígenas: miles murieron en las minas de Potosí.'],
+    ['GN-19','Ciencias','¿Qué es el "desierto florido" y en qué condición climática ocurre?','Florecimiento masivo de plantas en el Atacama, ocurre durante El Niño que trae lluvias inusuales.','Las semillas pueden estar dormidas por décadas. El de 2017 fue uno de los más espectaculares.'],
+    ['GN-20','Geografía','¿Cuántas regiones tiene Chile en total?','16 regiones.','La más reciente es la Región de Ñuble (XVI), creada en 2018.']
+  ];
+  gn.forEach(([id,cat,q,r,e])=>d.general.norte.push({id,zona:'norte',categoria:cat,pregunta:q,respuesta:r,explicacion:e}));
+
+  // Generales Centro
+  const gc=[
+    ['GC-01','Historia','¿En qué año fue fundada Santiago de Chile y quién la fundó?','En 1541 por Pedro de Valdivia.','Valdivia fundó Santiago el 12 de febrero de 1541 a orillas del río Mapocho.'],
+    ['GC-02','Ciencias','¿Qué tipo de clima predomina en la zona central de Chile, con veranos secos e inviernos lluviosos?','Clima mediterráneo o templado mediterráneo.','Solo 5 regiones del mundo tienen este clima. Favorece cultivos de vid, olivo y cereales.'],
+    ['GC-03','Historia','¿Qué fue la Primera Junta Nacional de Gobierno de Chile y en qué año se formó?','Fue el primer gobierno autónomo de Chile, formado el 18 de septiembre de 1810.','Por eso el 18 de septiembre se celebra como el Día Nacional de Chile.'],
+    ['GC-04','Ciencias','¿Por qué Chile es uno de los países más sísmicos del mundo?','Porque está en una zona de subducción: la placa de Nazca se hunde bajo la placa Sudamericana.','El terremoto de Valdivia de 1960 (9,5 Mw) es el más poderoso registrado en la historia.'],
+    ['GC-05','Historia','¿Quién fue Javiera Carrera y cuál fue su rol en la Independencia?','Fue una heroína patriota, hermana de los líderes Carrera. Según la tradición confeccionó la primera bandera chilena en 1812.','Es símbolo del rol activo y a menudo invisibilizado de las mujeres en la historia nacional.'],
+    ['GC-06','Historia','¿Quién fue Lautaro y cómo logró derrotar a Pedro de Valdivia en 1553?','Fue un toqui mapuche que diseñó una estrategia de guerrilla que derrotó y capturó a Valdivia en la Batalla de Tucapel.','Había sido yanacona de Valdivia y aprendió sus técnicas militares. Murió en combate en 1557.'],
+    ['GC-07','Geografía','¿Cómo se llama el sistema montañoso que recorre Chile de norte a sur por el lado oriental?','La Cordillera de los Andes.','Es la cadena montañosa más larga del mundo (~7.000 km).'],
+    ['GC-08','Ciencias','¿Qué fenómeno climático afecta a Santiago en invierno, atrapando la contaminación cerca del suelo?','La inversión térmica.','El aire frío queda atrapado bajo el caliente. La cuenca de Santiago, rodeada de montañas, refuerza el efecto.'],
+    ['GC-09','Historia','¿Cuál es la batalla en la que O\'Higgins y San Martín derrotaron definitivamente a los realistas en 1818?','La Batalla de Maipú, el 5 de abril de 1818.','La independencia de Chile fue proclamada el 12 de febrero de 1818, días antes.'],
+    ['GC-10','Ciencias','Nombra dos árboles del bosque esclerófilo chileno de la zona central.','Se aceptan: quillay, litre, boldo, espino, peumo, maitén, molle, palma chilena, canelo.','El boldo es conocido mundialmente por sus propiedades digestivas. El quillay produce saponinas.'],
+    ['GC-11','Geografía','¿Cuál es la principal fuente de agua de la ciudad de Santiago?','El río Maipo y sus embalses, alimentados por los deshielos andinos.','El Maipo abastece a más de 7 millones de personas.'],
+    ['GC-12','Historia','¿Qué fue el "Desastre de Rancagua" de 1814?','Fue la recuperación del control español sobre Chile. Los patriotas fueron derrotados y muchos se exiliaron en Argentina.','Desde Mendoza, O\'Higgins y San Martín organizaron el Ejército de los Andes.'],
+    ['GC-13','Ciencias','¿Qué proceso geológico formó la Cordillera de los Andes?','La subducción de la Placa de Nazca bajo la Placa Sudamericana.','La placa de Nazca se hunde a unos 7 cm por año. Este proceso empezó hace decenas de millones de años.'],
+    ['GC-14','Historia','¿Quién fue Gabriela Mistral y por qué su imagen aparece en el billete de $5.000?','Fue una maestra, poeta y diplomática chilena (1889–1957), primera latinoamericana en ganar el Nobel de Literatura (1945).','Nació en Vicuña y trabajó como maestra rural antes de ser reconocida internacionalmente.'],
+    ['GC-15','Geografía','¿Qué ciudad fue declarada Patrimonio Cultural de la Humanidad por la UNESCO por sus cerros con funiculares?','Valparaíso.','Fue el principal puerto del Pacífico Sur en el siglo XIX. Patrimonio UNESCO desde 2003.'],
+    ['GC-16','Ciencias','¿Por qué Chile es uno de los principales productores de vino del mundo?','Por su clima mediterráneo, suelos bien drenados, amplitud térmica y la barrera andina que lo protege de plagas.','Chile nunca tuvo filoxera. Es el 5° exportador mundial de vino.'],
+    ['GC-17','Historia','¿Quién fue Elena Caffarena y qué logró para las mujeres chilenas?','Fue una abogada y feminista (1906–2003) que lideró la lucha por el voto femenino. En 1949 las mujeres obtuvieron ese derecho.','Fundó el MEMCH en 1935. Chile fue uno de los últimos países de América del Sur en reconocer el sufragio femenino.'],
+    ['GC-18','Geografía','¿Qué río histórico marcó durante siglos el límite sur del dominio español en Chile?','El río Biobío.','El Parlamento de Quilín (1641) formalizó el Biobío como frontera con el territorio mapuche autónomo.'],
+    ['GC-19','Ciencias','¿Cómo se llaman los matorrales y pastizales nativos de la zona central de Chile?','Los matorrales y pastizales del secano. También se acepta: matorral chileno o espinal.','La introducción de ganado europeo en el siglo XVI transformó profundamente los ecosistemas del centro.'],
+    ['GC-20','Historia','¿Qué fue la hacienda colonial en Chile y qué sistema social generó?','La hacienda era una gran propiedad rural con inquilinos en dependencia. Concentró la riqueza en una élite terrateniente.','El inquilinaje fue el sistema donde campesinos trabajaban tierras ajenas. La Reforma Agraria (1962–1973) intentó cambiarlo.']
+  ];
+  gc.forEach(([id,cat,q,r,e])=>d.general.centro.push({id,zona:'centro',categoria:cat,pregunta:q,respuesta:r,explicacion:e}));
+
+  // Generales Sur
+  const gs=[
+    ['GS-01','Historia','¿Qué pueblo originario habitó y sigue habitando el sur de Chile, resistiendo siglos la conquista española?','El pueblo mapuche.','Mapuche significa "gente de la tierra". Su resistencia duró casi 300 años en la "Guerra de Arauco".'],
+    ['GS-02','Geografía','¿Qué tipo de bosque nativo con alerces de miles de años es característico del sur de Chile?','El bosque valdiviano (bosque templado lluvioso valdiviano).','El alerce puede vivir más de 3.600 años. Es único en el mundo.'],
+    ['GS-03','Ciencias','¿Cómo se llama la corriente oceánica fría que recorre la costa de Chile y enriquece el mar en peces?','La Corriente de Humboldt (o corriente de Chile-Perú).','Trae nutrientes desde las profundidades. Chile es el 5° productor mundial de pesca.'],
+    ['GS-04','Historia','¿Qué colonos europeos llegaron al sur de Chile en el siglo XIX, influyendo en Valdivia y Osorno?','Colonos alemanes (también suizos y austriacos).','Entre 1845 y 1875 el Estado promovió la colonización del sur. Su influencia se ve en la arquitectura y gastronomía.'],
+    ['GS-05','Ciencias','¿Qué es el huemul y por qué figura en el escudo nacional de Chile?','Es un ciervo nativo del sur (Hippocamelus bisulcus), hoy en peligro de extinción. Representa la fauna autóctona.','El huemul y el cóndor son los animales del escudo. Quedan menos de 1.500 ejemplares.'],
+    ['GS-06','Historia','¿Cómo se llama el largo conflicto entre el pueblo mapuche y los conquistadores españoles?','La Guerra de Arauco.','Duró más de 200 años. Los españoles nunca lograron conquistar el territorio al sur del Biobío.'],
+    ['GS-07','Geografía','¿Qué río marcó durante siglos la frontera entre el dominio español y el territorio mapuche autónomo?','El río Biobío.','El Parlamento de Quilín (1641) formalizó esta frontera. Duró hasta la "Pacificación de la Araucanía".'],
+    ['GS-08','Ciencias','¿Por qué el sur de Chile recibe mucho más lluvia que el norte y el centro del país?','Porque los vientos del oeste traen nubes húmedas del Pacífico sur, y la cordillera las fuerza a subir y precipitar.','Valdivia recibe más de 2.500 mm anuales. Santiago solo 300 mm.'],
+    ['GS-09','Historia','¿Qué ciudad del sur fue destruida por el terremoto más grande de la historia en 1960?','Valdivia.','El terremoto del 22 de mayo de 1960 (9,5 Mw) y el tsunami resultante destruyeron Valdivia y la costa del sur.'],
+    ['GS-10','Ciencias','¿Por qué Chile es el segundo mayor productor mundial de salmón y dónde se cultiva principalmente?','Por sus aguas frías, limpias y fiordos protegidos en Los Lagos, Aysén y Magallanes.','La industria salmonera se instaló en los años 1980 en Chiloé y el sur.'],
+    ['GS-11','Geografía','¿Cuál es la isla más grande de Chile y qué la hace culturalmente única?','La Isla Grande de Chiloé. Única por sus iglesias de madera Patrimonio UNESCO, palafitos y rica mitología.','Chiloé tiene más de 150 iglesias de madera construidas por jesuitas y franciscanos.'],
+    ['GS-12','Historia','¿Cuándo se incorporó Chiloé a Chile, siendo el último bastión español en Sudamérica?','En 1826. Su aislamiento geográfico permitió a las fuerzas realistas resistir casi 10 años después.','La incorporación se logró tras negociaciones y la Capitulación de Tantauco.'],
+    ['GS-13','Ciencias','¿Cuál es el mamífero marino más grande del mundo y se avista frente a las costas del sur de Chile?','La ballena azul (Balaenoptera musculus).','Chile fue declarado Santuario de Ballenas en 2008. La costa de Corcovado es uno de los mejores lugares para avistarlas.'],
+    ['GS-14','Historia','¿Qué fue la "Pacificación de la Araucanía" (1861–1883) y qué significó para el pueblo mapuche?','Fue la ocupación militar de los territorios mapuche por el Estado chileno. Significó el despojo de sus tierras ancestrales.','Los mapuche fueron confinados en "reducciones". Es el origen del conflicto territorial actual.'],
+    ['GS-15','Geografía','¿Qué volcán activo del sur es conocido por tener una laguna de lava permanente en su cráter?','El volcán Villarrica (2.847 m), en la Región de La Araucanía.','Es uno de los volcanes más activos de Sudamérica. Hizo erupción en 2015.'],
+    ['GS-16','Ciencias','¿Qué árbol nativo del sur puede vivir más de 1.000 años y es sagrado para el pueblo pehuenche?','La araucaria (Araucaria araucana). Sus semillas (piñones) eran alimento fundamental para los pehuenches.','La araucaria es Monumento Natural en Chile desde 1990. Su tala está prohibida.'],
+    ['GS-17','Historia','¿Qué tipo de acuerdo diplomático era el "parlamento mapuche"?','Era una reunión de paz y negociación entre autoridades españolas y jefes mapuche. El más importante: Parlamento de Quilín (1641).','En Quilín, España reconoció formalmente la autonomía mapuche. Una diplomacia única en América.'],
+    ['GS-18','Geografía','¿Cuánta lluvia cae en Valdivia al año, comparado con Santiago?','Valdivia: 2.400–2.700 mm anuales. Santiago: 280–320 mm. Es casi 10 veces más lluvia.','Esta diferencia transforma completamente el paisaje y los cultivos.'],
+    ['GS-19','Ciencias','¿Dónde vive el lobo marino común en Chile y de qué se alimenta?','Vive en todo el borde costero chileno, de Arica al Cabo de Hornos. Se alimenta de peces, pulpos y mariscos.','Forman colonias en roqueríos y playas. Son depredadores clave del ecosistema marino.'],
+    ['GS-20','Historia','¿Qué ciudad del sur fue fundada por Pedro de Valdivia y es la segunda más importante de Chile?','Concepción.','Fundada en 1550. En su plaza se dio el "Grito de Independencia" en 1818.']
+  ];
+  gs.forEach(([id,cat,q,r,e])=>d.general.sur.push({id,zona:'sur',categoria:cat,pregunta:q,respuesta:r,explicacion:e}));
+
+  // Generales Austral
+  const ga=[
+    ['GA-01','Geografía','¿Cómo se llama el estrecho que separa el continente sudamericano de Tierra del Fuego?','El Estrecho de Magallanes.','Descubierto en 1520 por Fernando de Magallanes. Fue la principal ruta marítima entre océanos antes del Canal de Panamá.'],
+    ['GA-02','Historia','¿Cuándo y cómo fue fundada Punta Arenas y qué importancia tuvo en el siglo XIX?','En 1848–1849 como colonia penal chilena. Fue clave como punto de paso de barcos entre el Atlántico y el Pacífico.','Luego prosperó con la ganadería ovina y la industria del carbón.'],
+    ['GA-03','Ciencias','¿Qué es el "Campo de Hielo Patagónico" y por qué es importante a nivel mundial?','Es la mayor reserva de agua dulce del hemisferio sur fuera de la Antártica. El cambio climático está derritiendo sus glaciares.','Su pérdida afecta ecosistemas, ríos y el nivel del mar.'],
+    ['GA-04','Geografía','¿Cuál es la región más grande de Chile por superficie?','La Región de Magallanes y Antártica Chilena (Región XII).','Ocupa casi 1,4 millones de km². Incluye el Parque Torres del Paine y parte de los Campos de Hielo.'],
+    ['GA-05','Historia','¿Cuál es el nombre de la base científica chilena más antigua en la Antártica, fundada en 1948?','Base Arturo Prat, ubicada en la Isla Greenwich.','Chile fue uno de los primeros países en reclamar soberanía antártica (1940).'],
+    ['GA-06','Historia','¿Quién fue Fernando de Magallanes y qué realizó en 1520?','Fue un explorador portugués al servicio de España que descubrió el estrecho que lleva su nombre durante el primer viaje de circunnavegación del mundo.','Zarpó en 1519 con 5 barcos. Murió en Filipinas en 1521. Elcano completó el viaje en 1522.'],
+    ['GA-07','Geografía','¿Cómo se llama el territorio insular al sur del Estrecho de Magallanes?','Tierra del Fuego.','Fue llamada así por los navegantes que vieron las fogatas de los pueblos kawésqar.'],
+    ['GA-08','Ciencias','¿Qué es el Cóndor de los Andes y por qué figura en el escudo de Chile?','Es el ave voladora más grande del mundo por envergadura (hasta 3,2 m). Simboliza la fuerza y la visión en el escudo nacional.','Está en peligro de extinción. Hay programas de conservación y reintroducción en Chile.'],
+    ['GA-09','Historia','¿Qué pueblo originario habitó los canales y fiordos de la Patagonia occidental viviendo en canoas?','Los kawésqar (también llamados alacalufes o canoeros del Pacífico).','Hoy quedan pocas personas de origen kawésqar, principalmente en Puerto Edén.'],
+    ['GA-10','Geografía','¿Qué nombre recibe el territorio que Chile reclama en la Antártica y entre qué meridianos se ubica?','Territorio Chileno Antártico, entre los meridianos 53° y 90° Oeste.','El Tratado Antártico (1959) "congela" los reclamos sin reconocerlos ni negarlos.'],
+    ['GA-11','Ciencias','¿Qué especie de pingüino es la más abundante de la Patagonia chilena?','El pingüino de Magallanes (Spheniscus magellanicus).','Migra anualmente entre la Patagonia y aguas más cálidas del norte.'],
+    ['GA-12','Historia','¿Qué pueblo vivió en Tierra del Fuego y fue casi exterminado por la colonización ganadera en el siglo XIX?','Los selknam (también llamados onas).','Con la llegada de ganaderos fueron cazados como "alimañas". En pocas décadas pasaron de miles a prácticamente extinguirse.'],
+    ['GA-13','Geografía','¿Cuál es el parque nacional más famoso de la Patagonia chilena, conocido por sus torres de granito?','Parque Nacional Torres del Paine (Región de Magallanes).','Sus torres son tres agujas de granito de más de 2.000 metros. Uno de los destinos de trekking más famosos del mundo.'],
+    ['GA-14','Ciencias','¿Por qué los glaciares patagónicos están retrocediendo y qué consecuencias tiene?','Por el aumento de temperatura global. Consecuencias: menor agua dulce, aumento del nivel del mar, cambios en ecosistemas.','Los glaciares pierden entre 2 y 10 metros de hielo por año.'],
+    ['GA-15','Historia','¿En qué año Chile presentó su reclamación de soberanía sobre el Territorio Antártico?','En 1940, mediante el Decreto Supremo N° 1.747, bajo el presidente Pedro Aguirre Cerda.','Fundó la Base Arturo Prat en 1948.'],
+    ['GA-16','Ciencias','¿Qué es el guanaco y dónde se puede ver en Chile?','Es el camélido silvestre más grande de Sudamérica. Vive desde el norte hasta la Patagonia.','En Torres del Paine hay manadas de cientos de guanacos que conviven con pumas.'],
+    ['GA-17','Historia','¿Cuánto mide Chile de norte a sur y por qué eso lo hace único en el mundo?','Aproximadamente 4.270 km. Es el país más largo y angosto del mundo en proporción.','El ancho promedio es de solo 177 km. Esto le da una enorme variedad de climas y paisajes.'],
+    ['GA-18','Ciencias','¿Qué capa de la atmósfera fue dañada sobre la Antártica por los gases CFC y qué tratado la protege?','La capa de ozono. El Protocolo de Montreal (1987) prohibió los CFC a nivel global.','Gracias al Protocolo, la capa de ozono está lentamente recuperándose.'],
+    ['GA-19','Historia','¿Cuáles fueron los principales exploradores científicos que navegaron los canales australes en el siglo XIX?','Charles Darwin (HMS Beagle, 1832–1834) y la expedición de Robert FitzRoy / Philip Parker King.','Sus observaciones de la fauna y pueblos fueguinos influyeron en la teoría de la evolución.'],
+    ['GA-20','Ciencias','¿Qué son las "turberas" de la Patagonia y por qué son importantes para el clima global?','Son humedales donde se acumula materia orgánica sin descomponerse. Son enormes reservorios de carbono.','Chile tiene el 4% de las turberas del mundo. Ecosistemas únicos con plantas carnívoras y musgos sphagnum.']
+  ];
+  ga.forEach(([id,cat,q,r,e])=>d.general.austral.push({id,zona:'austral',categoria:cat,pregunta:q,respuesta:r,explicacion:e}));
+
+  // Difíciles Norte
+  const dn=[
+    ['DN-01','Ciencias / Geografía','¿Qué es el "desierto florido" y por qué no ocurre todos los años? Explica la causa climática.','Es el florecimiento masivo de plantas en el Atacama provocado por El Niño, que trae lluvias inusuales. No ocurre todos los años porque El Niño es cíclico e irregular (cada 7–10 años).','Las semillas pueden estar dormidas por décadas. El de 2017 fue excepcional.'],
+    ['DN-02','Historia','¿Cuáles fueron las causas y consecuencias de la Guerra del Pacífico para los tres países?','Causas: disputa por salitre, incumplimiento de tratados. Consecuencias: Chile obtuvo Tarapacá y Antofagasta; Bolivia quedó sin mar; Perú perdió Tarapacá temporalmente y Tacna (recuperada en 1929).','Bolivia lleva más de 140 años reclamando salida al mar.'],
+    ['DN-03','Ciencias','¿Por qué el norte de Chile concentra el 70% de la infraestructura astronómica mundial? Nombra un observatorio.','Por cielos despejados >300 noches/año, altitud elevada, mínima humedad y escasa contaminación lumínica. Ejemplos: ALMA, VLT, Observatorio La Silla, futuro ELT.','El ELT será el telescopio óptico más grande del planeta.'],
+    ['DN-04','Historia','¿Qué fue la "nacionalización del cobre" en Chile y quién la impulsó?','En 1971, el presidente Salvador Allende impulsó la nacionalización del cobre, poniendo bajo control estatal las minas de empresas estadounidenses. Aprobada por unanimidad en el Congreso.','La empresa Codelco sigue siendo la mayor productora de cobre del mundo.'],
+    ['DN-05','Ciencias','¿Por qué el litio del Salar de Atacama es estratégico para el mundo en el siglo XXI?','Es esencial para baterías de autos eléctricos, celulares y computadoras. Chile tiene el 22% de las reservas mundiales con la mayor concentración y menor costo de extracción.','El "triángulo del litio" (Chile, Bolivia, Argentina) tiene el 60% de las reservas mundiales.'],
+    ['DN-06','Historia','Compara la sociedad aimara del altiplano con la atacameña del desierto.','Comunes: agrícolas, criaban camélidos, ayllu, incorporadas al Imperio Inca. Diferencias: aimaras en altiplano húmedo; atacameños en desierto con oasis. Lenguas distintas (aimara vs kunza).','Ambos comparten la cosmovisión andina: reciprocidad (ayni) y veneración a la Pachamama.'],
+    ['DN-07','Geografía','¿Qué es el "Cinturón de Fuego del Pacífico" y cómo ubica a Chile dentro de él?','Es la zona de alta actividad sísmica y volcánica que rodea el Pacífico. Chile está en su borde oriental, donde la placa de Nazca se hunde bajo la placa Sudamericana.','Concentra el 90% de los terremotos del mundo y más del 75% de sus volcanes activos.'],
+    ['DN-08','Historia','¿Qué fue la Masacre de la Escuela Santa María de Iquique (1907)?','Fue la masacre de miles de obreros salitreros y sus familias por el ejército chileno el 21 de diciembre de 1907. Habían llegado a Iquique exigiendo mejores condiciones de vida.','Los obreros vivían en el sistema de fichas. La masacre fortaleció el movimiento obrero chileno.']
+  ];
+  dn.forEach(([id,cat,q,r,e])=>d.dificil.norte.push({id,zona:'norte',categoria:cat,pregunta:q,respuesta:r,explicacion:e}));
+
+  // Difíciles Centro
+  const dc=[
+    ['DC-01','Historia','¿Qué fue la encomienda colonial en Chile y cómo afectó a los pueblos indígenas?','Era el sistema en que la Corona española entregaba indígenas a un encomendero a cambio de "protección y evangelización". Causó una catástrofe demográfica.','La encomienda y enfermedades europeas redujeron la población indígena del Chile central de cientos de miles a decenas de miles en menos de un siglo.'],
+    ['DC-02','Historia','¿Qué fue la "Reconquista Española" en Chile (1814–1817) y cómo terminó?','Fue la recuperación del control español tras la Patria Vieja. Terminó con la Batalla de Chacabuco (12 de febrero de 1817), donde O\'Higgins y San Martín vencieron.','San Martín entrenó el Ejército de los Andes en Argentina y cruzaron la cordillera en una hazaña militar extraordinaria.'],
+    ['DC-03','Historia','¿Por qué la Ilustración fue fundamental para las independencias americanas? Nombra dos ideas.','La Ilustración propuso que el poder debía basarse en la razón y la soberanía popular, no en la tradición. Ideas: separación de poderes, igualdad ante la ley, libertad individual.','La Revolución Francesa (1789) y la independencia de EE.UU. (1776) demostraron que esas ideas podían aplicarse.'],
+    ['DC-04','Ciencias','¿Qué es una zona de subducción y cómo explica la existencia de volcanes y terremotos en Chile?','Es donde una placa tectónica oceánica se hunde bajo una continental. La presión y el calor derriten roca (magma), que puede erupcionar. La tensión acumulada genera terremotos.','La placa de Nazca se hunde a ~7 cm/año. Chile tiene más de 90 volcanes activos.'],
+    ['DC-05','Historia','¿Qué fue el proceso de construcción del Estado chileno en el siglo XIX y qué rol jugó Diego Portales?','Portales impulsó la Constitución de 1833: Estado centralizado, presidencialismo fuerte. Esa constitución duró hasta 1925.','Portales nunca fue presidente pero fue el hombre más poderoso de Chile en su época. Murió asesinado en 1837.'],
+    ['DC-06','Historia','¿Qué fue la Reforma Agraria en Chile, en qué décadas se realizó y qué la motivó?','Redistribución de tierras (1962–1973). Motivación: el 2% de propietarios controlaba el 80% de la tierra. Se profundizó con Frei Montalva y Allende. El golpe de 1973 la interrumpió.','La Reforma expropiaba latifundios y los distribuía en cooperativas campesinas.'],
+    ['DC-07','Historia','¿Qué fue el movimiento obrero chileno de principios del siglo XX y cómo se relaciona con el salitre?','La explotación salitrera generó una gran clase obrera con condiciones durísimas. Surgieron los primeros sindicatos, huelgas y la Masacre de Santa María (1907).','Luis Emilio Recabarren fundó el Partido Obrero Socialista (POS) en 1912.'],
+    ['DC-08','Ciencias','¿Qué diferencia hay entre la biodiversidad del bosque esclerófilo chileno y la de un bosque tropical?','El bosque esclerófilo tiene menos especies porque el clima mediterráneo tiene una estación seca severa. Los trópicos tienen lluvias todo el año y mayor energía, permitiendo más diversidad de nichos.','Más del 30% de las plantas del Chile central son endémicas (no existen en otro lugar del mundo).']
+  ];
+  dc.forEach(([id,cat,q,r,e])=>d.dificil.centro.push({id,zona:'centro',categoria:cat,pregunta:q,respuesta:r,explicacion:e}));
+
+  // Difíciles Sur
+  const ds=[
+    ['DS-01','Historia','¿Qué fue la "Pacificación de la Araucanía" y por qué muchos historiadores cuestionan ese término?','Fue la ocupación militar del territorio mapuche (1861–1883). El término es cuestionado porque minimiza la violencia. Los mapuche lo llaman "Ocupación" o "Usurpación".','El Estado usó el ejército para tomar tierras autónomas mapuche. Es la causa histórica del conflicto territorial actual.'],
+    ['DS-02','Ciencias','Explica qué es la Corriente de Humboldt y cómo hace productivo el mar pero vulnerable a El Niño.','Trae aguas frías ricas en nutrientes desde la Antártica (surgencia). Durante El Niño, aguas cálidas suprimen la surgencia, reducen nutrientes y colapsan la cadena alimentaria marina.','El Niño de 1997-98 redujo la captura de anchoveta y jurel más de un 70%.'],
+    ['DS-03','Ciencias','¿Qué amenazas enfrenta el bosque valdiviano y por qué es vulnerable al cambio climático?','Amenazas: incendios, plantaciones de pino y eucalipto, avance de la "zona seca". Vulnerable porque está adaptado a alta humedad; los cambios en lluvias lo afectan directamente.','Los incendios en La Araucanía han aumentado. La fragmentación reduce su capacidad de recuperación.'],
+    ['DS-04','Historia','Explica el conflicto territorial mapuche actual en La Araucanía.','Las comunidades reclaman tierras tomadas en la "Pacificación". El Estado responde con compra de tierras insuficiente. El conflicto incluye tomas de fundos, incendios, acción policial y debate político.','Es uno de los conflictos sociales más profundos de Chile.'],
+    ['DS-05','Ciencias','¿Cuáles son las principales amenazas al huemul y qué hace Chile para protegerlo?','Amenazas: pérdida de hábitat, caza histórica, enfermedades del ganado. Protección: legislación, parques nacionales, monitoreo y reproducción en cautiverio.','Quedan menos de 1.500 ejemplares. Torres del Paine y Bernardo O\'Higgins son reservas clave.'],
+    ['DS-06','Historia','¿Qué fue el "parlamento mapuche" y qué diferencias culturales refleja respecto a la visión española de la guerra?','Era una asamblea de negociación basada en oralidad y consenso. Los españoles preferían la rendición incondicional; los mapuche entendían la paz como un acuerdo entre iguales.','Hubo más de 30 parlamentos registrados. El de Quilín (1641) reconoció la autonomía mapuche.'],
+    ['DS-07','Ciencias','¿Por qué Chiloé es un "hotspot" de biodiversidad marina y qué ecosistemas protege el Parque Francisco Coloane?','Está en la confluencia de la Corriente de Humboldt y los canales patagónicos. El Parque protege ballenas jorobadas, pingüinos, lobos marinos y delfines australes.','El Canal de Chacao es uno de los ecosistemas marinos más productivos del Pacífico sur.']
+  ];
+  ds.forEach(([id,cat,q,r,e])=>d.dificil.sur.push({id,zona:'sur',categoria:cat,pregunta:q,respuesta:r,explicacion:e}));
+
+  // Difíciles Austral
+  const da=[
+    ['DA-01','Historia','¿Qué es el Tratado Antártico (1959) y qué importancia tiene para Chile y el mundo?','Establece la Antártica como zona de paz, ciencia y cooperación. Prohíbe militarización y pruebas nucleares. "Congela" los reclamos territoriales. Chile fue uno de los 12 firmantes originales.','Es considerado uno de los tratados internacionales más exitosos de la historia.'],
+    ['DA-02','Ciencias','Explica el concepto de cambio climático y nombra dos efectos concretos sobre Chile.','Calentamiento de la Tierra por quema de combustibles fósiles. Efectos en Chile: retroceso de glaciares patagónicos, megasequía en la zona central (la más prolongada en 1.000 años), aumento de incendios.','La megasequía afecta desde Coquimbo hasta el Biobío desde 2010.'],
+    ['DA-03','Ciencias','¿Qué es el krill antártico y por qué se le llama "especie clave" del ecosistema antártico?','Es un crustáceo (Euphausia superba) que es el alimento principal de pingüinos, ballenas, focas y aves marinas. Sin él colapsaría toda la cadena alimentaria antártica.','Es también uno de los mayores captores de CO₂ del planeta.'],
+    ['DA-04','Geografía','¿Qué diferencia hay entre el Polo Sur geográfico y el Polo Sur magnético? ¿Cómo afecta a la navegación?','El polo geográfico (90°S) es fijo (eje de rotación). El polo magnético es donde apuntan las brújulas y se desplaza ~10–15 km/año.','Los navegantes deben corregir la "declinación magnética" para orientarse con precisión.'],
+    ['DA-05','Ciencias','¿Cómo afecta el Paso Drake (entre el Cabo de Hornos y la Antártica) al clima global?','Permite la Corriente Circumpolar Antártica, la más poderosa del mundo. Aísla térmicamente la Antártica y distribuye calor y nutrientes por todos los océanos.','El Paso Drake se abrió hace ~30 millones de años cuando Sudamérica y la Antártica se separaron.'],
+    ['DA-06','Historia','¿Por qué los kawésqar y los selknam son estudiados en relación con los límites de la adaptación humana al frío?','Vivían casi sin ropa en uno de los climas más fríos del mundo. Generaban calor internamente, se untaban con grasa de lobo marino y mantenían fuegos permanentes. Darwin los observó asombrado en 1834.','Investigaciones confirman tasas metabólicas basales significativamente más altas que la media humana.'],
+    ['DA-07','Ciencias','¿Qué es la "biodiversidad del océano austral" y por qué es crucial monitorearla ante el cambio climático?','El océano austral tiene organismos únicos: peces anticongelantes, erizos gigantes, corales de aguas frías. Monitorearla permite detectar cómo el cambio climático afecta la cadena alimentaria global.','Los peces de hielo antárticos producen proteínas anticongelantes de interés para la medicina.']
+  ];
+  da.forEach(([id,cat,q,r,e])=>d.dificil.austral.push({id,zona:'austral',categoria:cat,pregunta:q,respuesta:r,explicacion:e}));
+
+  // Eventos
+  d.evento.norte=[
+    {id:'EN-01',zona:'norte',nombre:'¡El Desierto Florece!',descripcion:'Lluvia inesperada en pleno desierto. Millones de semillas dormidas despiertan. El paisaje se transforma en una alfombra de colores.',efecto:'Todos los jugadores avanzan 2 casillas.',dato:'El desierto florido se activa con El Niño. Las semillas pueden esperar décadas para germinar.',codigo:{tipo:'todos_avanzan',valor:2}},
+    {id:'EN-02',zona:'norte',nombre:'Aluvión en el Norte',descripcion:'Una quebrada seca se convierte en un río de barro. Los caminos quedan cortados.',efecto:'Todos lanzan 1 dado. El que saque el número más bajo retrocede 3 casillas. En empate, todos los empatados retroceden.',dato:'Los aluviones de Atacama en 2015 afectaron a 30.000 personas.',codigo:{tipo:'dado_min_retrocede',valor:3}},
+    {id:'EN-03',zona:'norte',nombre:'Feria de Saberes Andinos',descripcion:'En el mercado de un pueblo aimara, sabios comparten conocimiento ancestral sobre las estrellas, el agua y las plantas.',efecto:'El jugador activo gana 3 PK sin responder ninguna pregunta.',dato:'Los pueblos andinos desarrollaron astronomía, medicina herbal y manejo del agua siglos antes de la llegada europea.',codigo:{tipo:'jugador_activo_pk',valor:3}},
+    {id:'EN-04',zona:'norte',nombre:'Eco de Iquique — 1907',descripcion:'Estás en la Escuela Santa María de Iquique. Miles de obreros esperan respuestas del gobierno.',efecto:'El jugador activo pregunta al grupo: "¿Qué sucedió en la Masacre de la Escuela Santa María de Iquique y cuándo fue?" Si alguien lo responde correctamente, ese jugador gana 4 PK. Si nadie lo sabe, todos pierden 1 PK.',dato:'En 1907, el ejército chileno masacró a miles de obreros salitreros que protestaban en Iquique.',codigo:{tipo:'desafio_grupal',pk_correcto:4,pk_incorrecto:-1}}
+  ];
+  d.evento.centro=[
+    {id:'EC-01',zona:'centro',nombre:'La Tierra Tiembla',descripcion:'Un sismo de magnitud 7,2 sacude Santiago. Las alarmas suenan. ¿Sabes qué hacer?',efecto:'Todos lanzan 1 dado. Número IMPAR: retrocede 1 casilla. Número PAR: gana 1 PK.',dato:'Chile tiene en promedio un sismo de magnitud ≥6 cada año.',codigo:{tipo:'dado_par_impar',impar_retrocede:1,par_pk:1}},
+    {id:'EC-02',zona:'centro',nombre:'Vendimia en el Valle Central',descripcion:'Otoño en los viñedos. Los racimos están listos. Tiempo de trabajo colaborativo.',efecto:'El jugador activo elige a otro jugador. Ambos responden la misma pregunta General. Si ambos aciertan: cada uno avanza 2 casillas extra. Si solo uno acierta: ese gana 2 PK.',dato:'Chile es el 5° exportador de vino del mundo.',codigo:{tipo:'dueto',ambos_avanzan:2,uno_pk:2}},
+    {id:'EC-03',zona:'centro',nombre:'Erupción en el Horizonte',descripcion:'El volcán Calbuco entra en erupción. Las cenizas llegan al Valle Central.',efecto:'El jugador activo retrocede 2 casillas (evacuación) PERO gana 2 PK.',dato:'El Calbuco hizo erupción en 2015 por primera vez en 43 años.',codigo:{tipo:'retrocede_y_pk',retrocede:2,pk:2}},
+    {id:'EC-04',zona:'centro',nombre:'18 de Septiembre de 1810',descripcion:'Estás en el Cabildo de Santiago. Se debate si Chile debe autogobernarse. ¿Qué decides?',efecto:'ELIGE: (A) Avanzar 3 casillas sin responder. (B) Responder una carta Difícil → acierta: avanza 6 y gana 4 PK / falla: retrocede 2.',dato:'El 18 de septiembre de 1810 es el inicio del proceso independentista chileno.',codigo:{tipo:'eleccion'}}
+  ];
+  d.evento.sur=[
+    {id:'ES-01',zona:'sur',nombre:'Ceremonia Mapuche: El Nguillatún',descripcion:'Eres invitado a observar el Nguillatún, la ceremonia más importante del pueblo mapuche.',efecto:'El jugador activo pasa su próximo turno sin lanzar dados, pero gana 5 PK inmediatamente.',dato:'El Nguillatún es una ceremonia de gratitud colectiva. El kultrún es el instrumento sagrado mapuche.',codigo:{tipo:'pk_pierde_turno',pk:5}},
+    {id:'ES-02',zona:'sur',nombre:'Los Alerces Hablan',descripcion:'Caminas entre alerces de 3.600 años. Han visto pasar civilizaciones enteras.',efecto:'En 30 segundos el jugador activo debe decir 3 especies del bosque nativo chileno. Si lo logra: gana 4 PK y avanza 2 casillas. Si no: gana 1 PK. Válidas: alerce, araucaria, coihue, lenga, ñirre, mañío, ulmo, tineo, quillay, canelo, arrayán.',dato:'El alerce es Monumento Natural en Chile desde 1976. Su tala es delito.',codigo:{tipo:'desafio_lista',correcto_pk:4,correcto_avanza:2,incorrecto_pk:1}},
+    {id:'ES-03',zona:'sur',nombre:'El Tsunami de 1960',descripcion:'El terremoto más grande de la historia sacude Valdivia. Horas después llega el mar.',efecto:'Todos lanzan 1 dado. IMPAR: pierde 1 casilla. PAR: gana 1 PK.',dato:'El terremoto de Valdivia (22 mayo 1960, 9,5 Mw) generó un tsunami que llegó hasta Hawaii, Japón y Filipinas.',codigo:{tipo:'dado_par_impar',impar_retrocede:1,par_pk:1}},
+    {id:'ES-04',zona:'sur',nombre:'Colonos del Sur',descripcion:'Corren los años 1860. Familias de colonos alemanes llegan al sur de Chile en barco.',efecto:'El jugador a la IZQUIERDA del activo le da 2 PK al jugador activo. El jugador activo avanza 1 casilla.',dato:'La colonización alemana del sur (1845–1875) transformó ciudades como Valdivia, Osorno y Puerto Montt.',codigo:{tipo:'transferencia',pk:2,avanza:1}}
+  ];
+  d.evento.austral=[
+    {id:'EA-01',zona:'austral',nombre:'Rumbo a la Antártica',descripcion:'El barco rompe-hielos zarpa de Punta Arenas. La misión: estudiar el cambio climático.',efecto:'El jugador activo responde una carta del mazo Difícil. Si acierta: avanza directo a casilla 55 y gana 5 PK. Si falla: permanece en su lugar pero gana 2 PK.',dato:'Chile opera varias bases científicas en la Antártica. La Base Arturo Prat (1948) es la más antigua.',codigo:{tipo:'dificil_con_salto',correcto_casilla:55,correcto_pk:5,incorrecto_pk:2}},
+    {id:'EA-02',zona:'austral',nombre:'El Agujero de Ozono',descripcion:'Los sensores detectan que el agujero de ozono ha crecido. La radiación UV aumenta.',efecto:'Desafío colectivo. El grupo debe nombrar 3 problemas ambientales causados por los humanos, contando hasta 30 en voz alta. Si lo logran: nadie pierde PK. Si no: todos pierden 1 PK.',dato:'Los CFC destruyen el ozono. El Protocolo de Montreal (1987) los prohibió globalmente.',codigo:{tipo:'colectivo',incorrecto_pk:-1}},
+    {id:'EA-03',zona:'austral',nombre:'Colonia de Pingüinos',descripcion:'Miles de pingüinos de Magallanes cuidan sus huevos. Te miran con curiosidad.',efecto:'Todos los jugadores en zona Austral avanzan 2 casillas. El jugador activo además gana 2 PK.',dato:'En Chile viven cinco especies de pingüinos: Magallanes, Humboldt, Papúa, Barbijo y Pingüino Rey.',codigo:{tipo:'zona_avanza',avanza:2,activo_pk:2}},
+    {id:'EA-04',zona:'austral',nombre:'El Desafío Antártico Final',descripcion:'Estás ante el continente blanco. Solo queda una pregunta entre tú y la victoria.',efecto:'¡SOLO se activa en casillas 56–59! Responde una carta Difícil con reloj de 60 segundos. Si acierta: ¡GANA! Título de "Gran Explorador/a" + 10 PK. Si falla: retrocede 4 casillas.',dato:'La Antártica es el continente más seco, frío y ventoso del planeta.',codigo:{tipo:'desafio_final',correcto_gana:true,incorrecto_retrocede:4}}
+  ];
+  // Shuffle all
+  Object.keys(d).forEach(tipo=>Object.keys(d[tipo]).forEach(zona=>{d[tipo][zona]=shuffle([...d[tipo][zona]])}));
+  return d;
+}
+
+// ========== STATE ==========
+let state = {
+  numPlayers: 3,
+  players: [],
+  currentPlayerIdx: 0,
+  decks: null,
+  deckIndices: {general:{norte:0,centro:0,sur:0,austral:0},dificil:{norte:0,centro:0,sur:0,austral:0},evento:{norte:0,centro:0,sur:0,austral:0}},
+  gameStarted: false,
+  waitingForCard: false,
+  currentCard: null,
+  timerInterval: null,
+  timerSeconds: 0,
+  skipNextTurn: {},
+  charSetupIdx: 0
+};
+
+// ========== UTILITIES ==========
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+function getZone(sq){if(sq<=15)return'norte';if(sq<=30)return'centro';if(sq<=45)return'sur';return'austral'}
+function squareToCell(sq){
+  if(sq>=1&&sq<=15)return{row:0,col:sq-1};
+  if(sq>=16&&sq<=30)return{row:1,col:30-sq};
+  if(sq>=31&&sq<=45)return{row:2,col:sq-31};
+  return{row:3,col:60-sq};
+}
+function notify(msg,type='info',duration=3000){
+  const n=document.getElementById('notif');
+  n.textContent=msg;n.className=`notif show ${type}`;
+  setTimeout(()=>n.className='notif',duration);
+}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+function drawCard(tipo,zona){
+  const deck=state.decks[tipo][zona];
+  if(!deck||deck.length===0)return null;
+  const idx=state.deckIndices[tipo][zona]%deck.length;
+  state.deckIndices[tipo][zona]++;
+  return deck[idx];
+}
+function getCurrentPlayer(){return state.players[state.currentPlayerIdx]}
+function nextTurn(){
+  let next=(state.currentPlayerIdx+1)%state.players.length;
+  if(state.skipNextTurn[next]){
+    delete state.skipNextTurn[next];
+    notify(`${state.players[next].name} pasa su turno (Nguillatún 🪘)`, 'info');
+    next=(next+1)%state.players.length;
+  }
+  state.currentPlayerIdx=next;
+  renderPlayersBar();
+  updateActionPanel();
+}
+function getPlayerPK(idx){return state.players[idx].pk}
+function changePK(idx,amount){
+  state.players[idx].pk=Math.max(0,state.players[idx].pk+amount);
+  renderPlayersBar();
+}
+function movePlayer(idx,squares){
+  const p=state.players[idx];
+  p.position=Math.min(60,Math.max(0,p.position+squares));
+  renderBoard();
+  if(p.position>=60){
+    setTimeout(()=>showVictory(idx),400);
+  }
+}
+function teleportPlayer(idx,sq){
+  state.players[idx].position=Math.min(60,sq);
+  renderBoard();
+  if(state.players[idx].position>=60)setTimeout(()=>showVictory(idx),400);
+}
+
+// ========== SETUP ==========
+let setupNumPlayers = 3;
+function setNumPlayers(n){
+  setupNumPlayers=n;
+  document.querySelectorAll('.num-btn').forEach((b,i)=>{
+    b.classList.toggle('selected',i+2===n);
+  });
+  renderPlayerInputs();
+}
+function renderPlayerInputs(){
+  const colors=PLAYER_COLORS;
+  const names=['Jugador 1','Jugador 2','Jugador 3','Jugador 4'];
+  let html='';
+  for(let i=0;i<setupNumPlayers;i++){
+    html+=`<div class="player-row">
+      <div class="player-num" style="background:${colors[i]};color:#fff">${i+1}</div>
+      <input class="player-input" id="pname-${i}" placeholder="${names[i]}" value="${names[i]}">
+    </div>`;
+  }
+  document.getElementById('players-inputs').innerHTML=html;
+}
+function goToCharSelect(){
+  state.numPlayers=setupNumPlayers;
+  state.players=[];
+  for(let i=0;i<setupNumPlayers;i++){
+    const name=document.getElementById(`pname-${i}`).value||`Jugador ${i+1}`;
+    state.players.push({name,color:PLAYER_COLORS[i],char:null,position:0,pk:3,seals:{norte:false,centro:false,sur:false,austral:false}});
+  }
+  state.charSetupIdx=0;
+  renderCharSelect();
+  showScreen('screen-characters');
+}
+function renderCharSelect(){
+  const idx=state.charSetupIdx;
+  const p=state.players[idx];
+  document.getElementById('char-select-title').textContent=`${p.name}: Elige tu personaje`;
+  const taken=state.players.slice(0,idx).map(p=>p.char?.id);
+  let html='';
+  CHARS.forEach(c=>{
+    const isTaken=taken.includes(c.id);
+    html+=`<div class="char-card ${isTaken?'taken':''}" onclick="selectChar('${c.id}')" id="ccard-${c.id}">
+      <div class="char-avatar" style="background:${c.color}22;color:${c.color}">${c.emoji}</div>
+      <div class="char-name">${c.nombre}</div>
+      <div class="char-years">${c.anos} · ${c.cat}</div>
+      <div class="char-ability"><strong>Pasiva:</strong> ${c.pasiva}</div>
+      <div class="char-ability activa"><strong>Activa:</strong> ${c.activa}</div>
+    </div>`;
+  });
+  document.getElementById('char-grid').innerHTML=html;
+  document.getElementById('btn-char-skip').style.display='none';
+}
+function selectChar(charId){
+  const char=CHARS.find(c=>c.id===charId);
+  const p=state.players[state.charSetupIdx];
+  p.char=char;
+  p.activeUsed=false;
+  document.querySelectorAll('.char-card').forEach(el=>el.classList.remove('selected'));
+  document.getElementById(`ccard-${charId}`).classList.add('selected');
+  setTimeout(()=>skipToNext(),400);
+}
+function skipToNext(){
+  state.charSetupIdx++;
+  if(state.charSetupIdx>=state.players.length){
+    startGame();
+  } else {
+    renderCharSelect();
+  }
+}
+function startGame(){
+  state.decks=buildDecks();
+  state.currentPlayerIdx=0;
+  state.skipNextTurn={};
+  renderBoard();
+  renderPlayersBar();
+  updateActionPanel();
+  showScreen('screen-game');
+}
+
+// ========== BOARD ==========
+function renderBoard(){
+  const board=document.getElementById('board');
+  board.innerHTML='';
+  for(let row=0;row<4;row++){
+    for(let col=0;col<15;col++){
+      let sq;
+      if(row===0)sq=col+1;
+      else if(row===1)sq=30-col;
+      else if(row===2)sq=col+31;
+      else sq=60-col;
+      const zone=getZone(sq);
+      const type=BOARD_TYPES[sq]||'normal';
+      const cell=document.createElement('div');
+      cell.className=`cell ${zone} type-${type}`;
+      cell.id=`cell-${sq}`;
+      const isCurrentSq=state.players.some((p,i)=>p.position===sq&&i===state.currentPlayerIdx);
+      if(isCurrentSq)cell.classList.add('current-highlight');
+      let playersHere=state.players.filter(p=>p.position===sq);
+      cell.innerHTML=`<span class="cell-num">${sq}</span>
+        <span class="cell-icon">${TYPE_ICONS[type]||''}</span>
+        ${playersHere.length>0?`<div class="cell-players">${playersHere.map(p=>`<div class="cell-token" style="background:${p.color}" title="${p.name}"></div>`).join('')}</div>`:''}`;
+      board.appendChild(cell);
+    }
+  }
+}
+function renderPlayersBar(){
+  const bar=document.getElementById('players-bar');
+  bar.innerHTML=state.players.map((p,i)=>{
+    const sealStr=Object.entries(p.seals).map(([z,v])=>v?(['norte'=>'🟡','centro'=>'🟢','sur'=>'🟤','austral'=>'🔵'][z]||'⭐'):'').join('');
+    return `<div class="player-chip ${i===state.currentPlayerIdx?'active-turn':''}" style="--player-color:${p.color}">
+      <div class="player-chip-dot"></div>
+      <div>
+        <div class="player-chip-name">${p.char?p.char.emoji+' ':''}<b>${p.name}</b></div>
+        <div class="player-chip-pk">PK: ${p.pk} · Pos: ${p.position} ${sealStr}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function updateActionPanel(){
+  const p=getCurrentPlayer();
+  document.getElementById('turn-player-name').textContent=`${p.char?p.char.emoji+' ':''}${p.name}`;
+  const zone=getZone(Math.max(1,p.position));
+  const badge=document.getElementById('current-zone-badge');
+  badge.innerHTML=`<span class="zone-badge ${zone}">${ZONE_LABELS[zone]}</span>`;
+  document.getElementById('btn-roll').disabled=state.waitingForCard;
+}
+
+// ========== DICE ==========
+function rollDice(){
+  if(state.waitingForCard)return;
+  const p=getCurrentPlayer();
+  const d1=Math.floor(Math.random()*6)+1;
+  const d2=Math.floor(Math.random()*6)+1;
+  const total=d1+d2;
+  // Animate
+  const dv1=document.getElementById('dice1');
+  const dv2=document.getElementById('dice2');
+  dv1.classList.add('rolling');dv2.classList.add('rolling');
+  setTimeout(()=>{
+    dv1.textContent=DICE_FACES[d1-1];dv2.textContent=DICE_FACES[d2-1];
+    dv1.classList.remove('rolling');dv2.classList.remove('rolling');
+  },400);
+  // Show dice modal
+  document.getElementById('big-dice1').textContent=DICE_FACES[d1-1];
+  document.getElementById('big-dice2').textContent=DICE_FACES[d2-1];
+  document.getElementById('dice-total').textContent=total;
+  document.getElementById('dice-result-label').textContent=`${total === 2? '¡Doble 1!' : total===12?'¡Máximo!':''} casillas avanza ${p.name}`;
+  openModal('modal-dice');
+  document.getElementById('btn-roll').disabled=true;
+  setTimeout(()=>{
+    closeModal('modal-dice');
+    processMove(total);
+  },1800);
+}
+function processMove(steps){
+  const p=getCurrentPlayer();
+  const pidx=state.currentPlayerIdx;
+  const newPos=Math.min(60,p.position+steps);
+  p.position=newPos;
+  renderBoard();
+  if(newPos>=60){showVictory(pidx);return;}
+  const zone=getZone(newPos);
+  const type=BOARD_TYPES[newPos]||'normal';
+  notify(`${p.name} avanza a casilla ${newPos} (${ZONE_LABELS[zone]})`, 'info', 2000);
+  setTimeout(()=>handleCell(pidx,newPos,zone,type),600);
+}
+function handleCell(pidx,sq,zone,type){
+  state.waitingForCard=false;
+  if(type==='normal'){
+    notify('Casilla normal. Turno finalizado.','info',1500);
+    setTimeout(()=>nextTurn(),1000);
+    return;
+  }
+  if(type==='quiz'){
+    showCardModal('general',zone,pidx,sq);
+  } else if(type==='trampa'){
+    showCardModal('dificil',zone,pidx,sq);
+  } else if(type==='evento'){
+    showEventModal(zone,pidx,sq);
+  } else if(type==='sello'){
+    showSelloModal(zone,pidx,sq);
+  }
+}
+
+// ========== CARD MODAL ==========
+let cardResolveData=null;
+function showCardModal(tipo,zona,pidx,sq){
+  const card=drawCard(tipo,zona);
+  if(!card){notify('Sin cartas disponibles','info');nextTurn();return;}
+  state.waitingForCard=true;
+  state.currentCard=card;
+  cardResolveData={tipo,zona,pidx,sq};
+  const isTrampa=tipo==='dificil';
+  const seconds=isTrampa?60:30;
+  // Build modal
+  document.getElementById('card-type-badge').textContent=isTrampa?'Pregunta Difícil 💀':'Pregunta General ❓';
+  document.getElementById('card-type-badge').className=`card-type-badge ${isTrampa?'dificil':'general'}`;
+  document.getElementById('card-zone-badge').textContent=ZONE_LABELS[zona];
+  document.getElementById('event-section').style.display='none';
+  document.getElementById('quiz-section').style.display='block';
+  document.getElementById('card-categoria').textContent=card.categoria||'';
+  document.getElementById('card-pregunta').textContent=card.pregunta;
+  document.getElementById('card-respuesta').textContent=card.respuesta;
+  document.getElementById('card-explicacion').textContent=card.explicacion;
+  document.getElementById('card-respuesta-wrap').classList.remove('visible');
+  document.getElementById('btn-show-answer').style.display='block';
+  document.getElementById('btn-correct').style.display='none';
+  document.getElementById('btn-incorrect').style.display='none';
+  document.getElementById('btn-event-done').style.display='none';
+  startTimer(seconds);
+  openModal('modal-card');
+}
+function showAnswer(){
+  clearInterval(state.timerInterval);
+  document.getElementById('card-respuesta-wrap').classList.add('visible');
+  document.getElementById('btn-show-answer').style.display='none';
+  document.getElementById('btn-correct').style.display='flex';
+  document.getElementById('btn-incorrect').style.display='flex';
+}
+function resolveCard(correct){
+  clearInterval(state.timerInterval);
+  closeModal('modal-card');
+  const {tipo,zona,pidx,sq}=cardResolveData;
+  const isTrampa=tipo==='dificil';
+  const p=state.players[pidx];
+  if(correct){
+    // Check character passive
+    let advance=2;
+    if(isTrampa)advance=3;
+    const pkGain=isTrampa?4:2;
+    // Javiera: +1 advance in centro
+    if(p.char?.id==='P-01'&&zona==='centro'&&!isTrampa)advance=3;
+    // Philippi: +1 pk in norte ciencias
+    let extraPK=0;
+    if(p.char?.id==='P-06'&&zona==='norte'&&state.currentCard?.categoria?.includes('Ciencias'))extraPK=1;
+    changePK(pidx,pkGain+extraPK);
+    movePlayer(pidx,advance);
+    notify(`✓ ¡Correcto! +${pkGain+extraPK} PK, avanza ${advance} casillas`, 'success');
+  } else {
+    const retreat=isTrampa?2:1;
+    let pkLoss=1;
+    // Gay: no pk loss in ciencias/geografia
+    if(p.char?.id==='P-05'&&(state.currentCard?.categoria?.includes('Ciencias')||state.currentCard?.categoria?.includes('Geografía')))pkLoss=0;
+    // Lautaro: no retreat in sur
+    const actualRetreat=(p.char?.id==='P-04'&&zona==='sur')?0:retreat;
+    changePK(pidx,-pkLoss);
+    if(actualRetreat>0)movePlayer(pidx,-actualRetreat);
+    notify(`✗ Incorrecto. ${pkLoss>0?`-${pkLoss} PK`:'sin pérdida de PK'} ${actualRetreat>0?`, retrocede ${actualRetreat}`:''}`, 'error');
+  }
+  state.waitingForCard=false;
+  updateActionPanel();
+  setTimeout(()=>nextTurn(),800);
+}
+function startTimer(seconds){
+  clearInterval(state.timerInterval);
+  let remaining=seconds;
+  state.timerSeconds=seconds;
+  const bar=document.getElementById('timer-bar');
+  const text=document.getElementById('timer-text');
+  bar.style.width='100%';
+  bar.className='timer-bar';
+  text.textContent=`${seconds}s`;
+  state.timerInterval=setInterval(()=>{
+    remaining--;
+    const pct=(remaining/seconds)*100;
+    bar.style.width=pct+'%';
+    text.textContent=`${remaining}s`;
+    if(pct<33)bar.className='timer-bar danger';
+    else if(pct<60)bar.className='timer-bar warning';
+    if(remaining<=0){
+      clearInterval(state.timerInterval);
+      text.textContent='¡Tiempo!';
+      showAnswer();
+    }
+  },1000);
+}
+
+// ========== EVENT MODAL ==========
+function showEventModal(zona,pidx,sq){
+  const card=drawCard('evento',zona);
+  if(!card){notify('Sin eventos disponibles','info');nextTurn();return;}
+  state.waitingForCard=true;
+  state.currentCard=card;
+  cardResolveData={tipo:'evento',zona,pidx,sq};
+  document.getElementById('card-type-badge').textContent='Evento ⚡';
+  document.getElementById('card-type-badge').className='card-type-badge evento';
+  document.getElementById('card-zone-badge').textContent=ZONE_LABELS[zona];
+  document.getElementById('event-section').style.display='block';
+  document.getElementById('quiz-section').style.display='none';
+  document.getElementById('event-name').textContent=card.nombre;
+  document.getElementById('event-desc').textContent=card.descripcion;
+  document.getElementById('event-efecto').textContent='🎲 ' + card.efecto;
+  document.getElementById('event-dato').textContent='📖 ' + card.dato;
+  document.getElementById('btn-show-answer').style.display='none';
+  document.getElementById('btn-correct').style.display='none';
+  document.getElementById('btn-incorrect').style.display='none';
+  document.getElementById('btn-event-done').style.display='block';
+  clearInterval(state.timerInterval);
+  openModal('modal-card');
+}
+function resolveEvent(){
+  closeModal('modal-card');
+  const {zona,pidx}=cardResolveData;
+  const card=state.currentCard;
+  const code=card.codigo;
+  // Apply automated effects where possible
+  if(code.tipo==='todos_avanzan'){
+    state.players.forEach((_,i)=>movePlayer(i,code.valor));
+    notify(`Todos avanzan ${code.valor} casillas 🌺`,'success');
+  } else if(code.tipo==='jugador_activo_pk'){
+    changePK(pidx,code.valor);
+    notify(`+${code.valor} PK para ${state.players[pidx].name}`,'success');
+  } else if(code.tipo==='retrocede_y_pk'){
+    movePlayer(pidx,-code.retrocede);
+    changePK(pidx,code.pk);
+    notify(`Retrocede ${code.retrocede} casillas pero gana ${code.pk} PK`,'info');
+  } else if(code.tipo==='pk_pierde_turno'){
+    changePK(pidx,code.pk);
+    state.skipNextTurn[pidx]=true;
+    notify(`+${code.pk} PK, pero pierde próximo turno 🪘`,'info');
+  } else if(code.tipo==='zona_avanza'){
+    state.players.forEach((p,i)=>{
+      if(getZone(p.position)==='austral'||i===pidx){
+        if(i===pidx){changePK(i,code.activo_pk);}
+        movePlayer(i,code.avanza);
+      }
+    });
+    notify(`Pingüinos: jugadores en Austral avanzan ${code.avanza} 🐧`,'success');
+  } else {
+    // Complex events — handled manually
+    notify(`Aplica el efecto indicado en la carta manualmente.`,'info',4000);
+  }
+  state.waitingForCard=false;
+  updateActionPanel();
+  setTimeout(()=>nextTurn(),600);
+}
+
+// ========== SELLO MODAL ==========
+function showSelloModal(zona,pidx,sq){
+  const p=state.players[pidx];
+  if(p.seals[zona]){
+    notify(`${p.name} ya tiene el Sello de ${ZONE_LABELS[zona]}. Casilla normal.`,'info');
+    setTimeout(()=>nextTurn(),1000);
+    return;
+  }
+  state.waitingForCard=true;
+  cardResolveData={tipo:'sello',zona,pidx,sq};
+  const card=drawCard('general',zona);
+  if(!card){nextTurn();return;}
+  state.currentCard=card;
+  document.getElementById('card-type-badge').textContent=`Sello de ${ZONE_LABELS[zona]} ⭐`;
+  document.getElementById('card-type-badge').className='card-type-badge general';
+  document.getElementById('card-zone-badge').textContent='¡Responde para ganar el sello!';
+  document.getElementById('event-section').style.display='none';
+  document.getElementById('quiz-section').style.display='block';
+  document.getElementById('card-categoria').textContent=card.categoria;
+  document.getElementById('card-pregunta').textContent=card.pregunta;
+  document.getElementById('card-respuesta').textContent=card.respuesta;
+  document.getElementById('card-explicacion').textContent=card.explicacion;
+  document.getElementById('card-respuesta-wrap').classList.remove('visible');
+  document.getElementById('btn-show-answer').style.display='block';
+  document.getElementById('btn-correct').style.display='none';
+  document.getElementById('btn-incorrect').style.display='none';
+  document.getElementById('btn-event-done').style.display='none';
+  startTimer(30);
+  openModal('modal-card');
+}
+// Override resolveCard for sello
+const _origResolveCard=resolveCard;
+window.resolveCard=function(correct){
+  if(cardResolveData.tipo==='sello'){
+    clearInterval(state.timerInterval);
+    closeModal('modal-card');
+    const {zona,pidx}=cardResolveData;
+    if(correct){
+      state.players[pidx].seals[zona]=true;
+      notify(`⭐ ¡${state.players[pidx].name} ganó el Sello de ${ZONE_LABELS[zona]}!`,'success',3000);
+    } else {
+      notify(`Sin sello esta vez. Intenta en la próxima visita.`,'error',2000);
+    }
+    renderPlayersBar();
+    state.waitingForCard=false;
+    updateActionPanel();
+    setTimeout(()=>nextTurn(),800);
+    return;
+  }
+  _origResolveCard(correct);
+};
+
+// ========== VICTORY ==========
+function showVictory(pidx){
+  const p=state.players[pidx];
+  document.getElementById('victory-player-name').textContent=p.name;
+  document.getElementById('victory-player-char').textContent=p.char?`${p.char.emoji} ${p.char.nombre}`:'';
+  const sealCount=Object.values(p.seals).filter(Boolean).length;
+  const statsHtml=state.players.map((pl,i)=>`
+    <div class="victory-stat-row">
+      <span style="color:${pl.color}">${pl.char?pl.char.emoji+' ':''}${pl.name}</span>
+      <span>PK: ${pl.pk} · Pos: ${pl.position} · Sellos: ${Object.values(pl.seals).filter(Boolean).length}/4</span>
+    </div>`).join('');
+  document.getElementById('victory-stats').innerHTML=statsHtml;
+  closeModal('modal-card');
+  openModal('modal-victory');
+}
+function restartGame(){
+  closeModal('modal-victory');
+  clearInterval(state.timerInterval);
+  state={...state,players:[],currentPlayerIdx:0,decks:null,deckIndices:{general:{norte:0,centro:0,sur:0,austral:0},dificil:{norte:0,centro:0,sur:0,austral:0},evento:{norte:0,centro:0,sur:0,austral:0}},gameStarted:false,waitingForCard:false,currentCard:null,timerInterval:null,charSetupIdx:0,skipNextTurn:{}};
+  showScreen('screen-welcome');
+}
+
+// ========== INIT ==========
+setNumPlayers(3);
+renderPlayerInputs();
+</script>
+</body>
+</html>
